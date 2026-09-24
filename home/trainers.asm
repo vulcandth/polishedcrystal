@@ -58,10 +58,6 @@ CheckTrainerBattle::
 	cp b
 	jr c, .next
 
-; ...and no follower in the way
-	farcall CheckFollowerBetweenObjectAndPlayer
-	jr z, .next
-
 ; And hasn't already been beaten
 	push bc
 	push de
@@ -288,8 +284,8 @@ FacingPlayerDistance::
 	ld a, c
 	ldh [hTrainerSeeing], a
 
-	; Iterate through all non-player object structs
-	ld bc, wObject2Struct
+	; Iterate through all non-player object structs, including the follower.
+	ld bc, wFollowerStruct
 	ld d, NUM_OBJECT_STRUCTS - 1
 
 .obj_loop:

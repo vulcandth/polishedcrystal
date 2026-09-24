@@ -73,15 +73,3 @@ UpdateFollowPalette::
 	farcall GetOverworldMonIconPalette
 	ld [wFollowerPalIndex], a
 	ret
-
-
-CheckFollowerBetweenObjectAndPlayer::
-	push bc
-	farcall GetFollowerDirectionFromPlayer
-	ld a, c
-	xor 1
-	add a
-	add a
-	pop bc
-	cp c
-	ret

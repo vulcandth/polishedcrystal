@@ -444,7 +444,7 @@ ClearObjectAssociations::
 	push de
 	ld hl, wObject2Struct + OBJECT_MAP_OBJECT_INDEX
 	ld de, OBJECT_LENGTH
-	ld b, NUM_OBJECT_STRUCTS - 1
+	ld b, NUM_OBJECT_STRUCTS - 2 ; exclude player and follower
 	ld a, UNASSOCIATED_OBJECT
 .loop
 	ld [hl], a

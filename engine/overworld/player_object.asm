@@ -147,6 +147,10 @@ RefreshPlayerCoords:
 	ret
 
 MapPlayerCoordWarped:
+	; Movement queued on the old map must not survive a warp.
+	xor a
+	ld [wFollowerSpinning], a
+	ld [wFollowerNextMovement], a
 	ld hl, wFollowerStateFlags
 ;	set FOLLOWER_IN_POKEBALL_F, [hl]
 	set FOLLOWER_INVISIBLE_F, [hl]

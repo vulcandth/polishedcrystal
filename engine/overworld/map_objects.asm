@@ -474,7 +474,9 @@ CheckFollowerInvisOneStep:
 	add hl, bc
 	res INVISIBLE_F, [hl]
 	pop bc
-	ret
+	; Hidden objects are skipped by the dynamic palette allocator. Reclaim
+	; the follower palette before its first visible frame after a warp.
+	farjp CheckForUsedObjPals
 
 .spawn_pokeball
 	call SpawnPokeballOpening
