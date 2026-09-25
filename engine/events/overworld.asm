@@ -1882,10 +1882,10 @@ BikeFunction:
 	jr .done
 
 .GetOffBike:
-	farcall _AppearFollowerOneStep
 	ld hl, wOWState
 	bit OWSTATE_BIKING_FORCED, [hl]
 	jr nz, .CantGetOffBike
+	farcall _AppearFollowerOneStep
 	ld hl, Script_GetOffBike
 	ld de, Script_GetOffBike_Register
 	call .CheckIfRegistered

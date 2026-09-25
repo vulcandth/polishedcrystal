@@ -369,3 +369,16 @@ fn player_shadows_keep_existing_behavior_when_follower_shadow_is_denied() {
     assert_ne!(m.read("wObjectStructs",8*34),0);
     assert_eq!(m.read("wObjectStructs",8*34+32),0);
 }
+
+#[test]
+fn rejected_bicycle_dismount_does_not_release_follower() {
+    let mut m=shadow_fixture(2);
+    m.write("wFollowerFlags",0,1);
+    m.write("wFollowerStateFlags",0,9); // invisible, in ball
+    m.write("wOWState",0,1<<1); // OWSTATE_BIKING_FORCED
+    m.write("wScriptDelay",0,0);
+    m.call("BikeFunction.GetOffBike",0,"wFollowerStruct");
+    assert_eq!(m.read("wFollowerStateFlags",0),9);
+    assert_eq!(m.read("wObject2Struct",0),0,"no release animation for a denied dismount");
+    assert_eq!(m.read("wScriptDelay",0),0);
+}

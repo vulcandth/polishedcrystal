@@ -78,3 +78,10 @@ horizontally invisible scanline entries, BC preservation, and player shadows.
 The current Slowpoke Well save replay `left:1,wait:8,a:2,wait:140` produces 101
 snapshots with zero palette mismatches after this change, versus 21 mismatch
 frames before it. Pikachu still completes the three interaction jumps.
+
+## Cycling Road dismount
+
+The Bicycle handler used to start Pikachu's release before checking forced biking.
+A rejected dismount therefore created an opening-ball object while the player
+stayed on the bike. The forced-biking check now precedes the follower action.
+The ROM fixture verifies no animation, follower-state change, or delay on refusal.
