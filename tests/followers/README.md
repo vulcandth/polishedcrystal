@@ -14,7 +14,7 @@ in a temporary directory, then removes the binaries. It does not modify vibeEmu,
 the ROM, or the save. Always supply symbols from the same ROM build.
 
 The optional third argument is specifically the debug save in Goldenrod City at
-(4, 17), facing the harbor gate. Without it, the five isolated routine tests run
+(4, 17), facing the harbor gate. Without it, the isolated routine tests run
 and the saved-game test reports that it skipped its replay. The replay checks
 Goldenrod → gate → harbor → gate → Goldenrod, including the first reveal step
 after each doorway and opening/closing the Start menu.

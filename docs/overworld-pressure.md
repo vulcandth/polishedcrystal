@@ -410,3 +410,10 @@ Rules enumerate compatible smaller populations too, since removing solid actors
 can make additional player/follower locations accessible. Burned Tower's rule is
 an object-count cap, not a false mutual-exclusion claim: live and stone versions
 really do overlap during replacement. Full scene timing remains deferred.
+
+After optional follower shadows were added to the engine, static movement-effect
+cases remain **ungated demand bounds**. They show what an effect would request;
+they do not simulate the runtime admission check. A denied optional shadow does
+not cause the reported resource overflow. Use a new emulator capture to determine
+actual post-fix behavior. Historical replay fixtures intentionally preserve the
+original failures. See [the engine review](follower-engine-audit.md).

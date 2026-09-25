@@ -4,7 +4,10 @@ Start with the two reproduced palette failures in Slowpoke Well: Proton's shock
 emote and Pikachu's interaction shadow. Both need nine palette identities while
 only eight slots exist. The other static warnings are replay candidates; the
 [manual review](overworld-pressure-review.md) explains which were removed and
-which remain uncertain. This proposal does not change game behavior yet.
+which remain uncertain. The optional follower-shadow preflight is now implemented; denial skips the
+shadow while retaining the jump. The remaining steps are proposals. See the
+[follower engine review](follower-engine-audit.md) for implementation evidence
+and the limits of the spawn-time check.
 
 ## 1. Give optional follower effects a safe failure path
 
