@@ -1491,19 +1491,26 @@ StepFunction_PokeballOpening:
 	add hl, bc
 	dec [hl]
 	jr nz, PokeballTracking
-	ld hl, OBJECT_1D
-	add hl, bc
-	ld e, [hl]
-	inc hl
-	ld d, [hl]
+	call FinishFollowerRelease
+	jmp DeleteMapObject
+
+FinishFollowerRelease:
+	push bc
+	ld bc, wFollowerStruct
+	call DoesObjectHaveASprite
+	jr z, .done
 	ld hl, OBJECT_FLAGS1
-	add hl, de
+	add hl, bc
 	res INVISIBLE_F, [hl]
 	ld hl, wFollowerStateFlags
 	res FOLLOWER_INVISIBLE_F, [hl]
+	res FOLLOWER_INVISIBLE_ONE_STEP_F, [hl]
 	res FOLLOWER_IN_POKEBALL_F, [hl]
+	res FOLLOWER_ENTERING_BALL_F, [hl]
 	res FOLLOWER_EXITING_BALL_F, [hl]
-	jmp DeleteMapObject
+.done
+	pop bc
+	ret
 
 StepFunction_PokeballClosing:
 	call Field1cAnonymousJumptable
@@ -2544,6 +2551,8 @@ GetFollowerNextMovementByte:
 
 SpawnPokeballOpening::
 	push bc
+	call FindFirstEmptyObjectStruct
+	jr nc, .without_animation
 	ld hl, AnimPokeBallSpriteGFX
 	lb bc, BANK(AnimPokeBallSpriteGFX), 12
 	ld de, vTiles0 tile $61
@@ -2553,6 +2562,14 @@ SpawnPokeballOpening::
 	ld de, .PokeballOpeningObject
 	call CopyTempObjectData
 	call InitTempObject
+	pop bc
+	ret
+
+.without_animation
+	; The cosmetic ball must not strand a hidden follower when all structs
+	; are occupied. Complete the same state transition as the final frame.
+	call FinishFollowerRelease
+	farcall CheckForUsedObjPals
 	pop bc
 	ret
 

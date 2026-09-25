@@ -85,3 +85,12 @@ The Bicycle handler used to start Pikachu's release before checking forced bikin
 A rejected dismount therefore created an opening-ball object while the player
 stayed on the bike. The forced-biking check now precedes the follower action.
 The ROM fixture verifies no animation, follower-state change, or delay on refusal.
+
+## Release when object storage is full
+
+`SpawnPokeballOpening` could fail to allocate its temporary object while callers
+left Pikachu invisible/in-ball. With no animation object, no final frame could
+clear those flags. The spawn routine now checks storage before loading graphics
+and completes release directly if necessary. Normal and fallback releases share
+flag cleanup and refresh palettes. Fixtures cover a full 13-object pool and the
+complete normal 12-step animation, including cleanup and preserved freeze state.

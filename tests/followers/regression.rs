@@ -382,3 +382,29 @@ fn rejected_bicycle_dismount_does_not_release_follower() {
     assert_eq!(m.read("wObject2Struct",0),0,"no release animation for a denied dismount");
     assert_eq!(m.read("wScriptDelay",0),0);
 }
+
+#[test]
+fn full_object_table_cannot_strand_follower_inside_ball() {
+    let mut m=shadow_fixture(13);
+    for i in 2..13 {m.write("wObjectStructs",i*34+33,0);}
+    m.write("wFollowerFlags",0,1);
+    m.write("wFollowerStateFlags",0,9 | 32); // release interrupted, no room to restart
+    m.call("SpawnPokeballOpening",0,"wFollowerStruct");
+    assert_eq!(m.read("wFollowerFlags",0)&1,0,"must finish release without the cosmetic object");
+    assert_eq!(m.read("wFollowerStateFlags",0)&(1|2|8|16|32),0);
+    m.assert_follower_palette();
+}
+
+#[test]
+fn successful_ball_animation_and_fallback_finish_the_same_release_state() {
+    let mut m=shadow_fixture(2);
+    m.write("wFollowerFlags",0,1);
+    m.write("wFollowerStateFlags",0,9 | 2 | 4); // also preserve explicit freeze
+    m.call("SpawnPokeballOpening",0,"wFollowerStruct");
+    assert_ne!(m.read("wObject2Struct",0),0);
+    m.call("StepFunction_FromMovement",0,"wObject2Struct");
+    for _ in 0..12 {m.call("StepFunction_PokeballOpening",0,"wObject2Struct");}
+    assert_eq!(m.read("wObject2Struct",0),0,"ball object cleaned up");
+    assert_eq!(m.read("wFollowerStateFlags",0),4,"only explicit freeze survives");
+    m.assert_follower_palette();
+}
