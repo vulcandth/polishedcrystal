@@ -646,3 +646,55 @@ RefreshObjectGlowTypes:
 
 INCLUDE "data/collision/glow_collisions.asm"
 INCLUDE "data/maps/dual_obj_pals.asm"
+
+CanAllocateFollowerShadowPalette::
+; Probe a stable gray palette at the follower's current coordinates. Refresh
+; existing owners first; stale free-slot bits must not admit a ninth identity.
+; MarkUsedPal's first pass can match a slot but cannot allocate/overwrite one.
+	call CheckForUsedObjPals
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wUsedObjectPals)
+	ldh [rWBK], a
+	ld a, [wPalFlags]
+	bit DISABLE_DYN_PAL_F, a
+	jr nz, .deny
+	ld a, [wFollowerMapX]
+	ld d, a
+	ld a, [wFollowerMapY]
+	ld e, a
+	call GetCoordTileCollision
+	ld d, a
+	ld hl, GlowCollisions
+.glow
+	ld a, [hli]
+	and a
+	jr z, .got_glow
+	cp d
+	ld a, [hli]
+	jr nz, .glow
+.got_glow
+	ld [wNeededObjPalGlow], a
+	ld [wPrevNeededObjPalGlow], a
+	xor a
+	ld [wNeededPalType], a
+	ld hl, wPalFlags
+	set SCAN_OBJECTS_FIRST_F, [hl]
+	ld a, PAL_OW_EMOTE_GRAY
+	call MarkUsedPal
+	ld hl, wPalFlags
+	res SCAN_OBJECTS_FIRST_F, [hl]
+	jr c, .allow
+	ld a, [wUsedObjectPals]
+	inc a
+	jr z, .deny
+.allow
+	pop af
+	ldh [rWBK], a
+	scf
+	ret
+.deny
+	pop af
+	ldh [rWBK], a
+	and a
+	ret

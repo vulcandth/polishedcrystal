@@ -55,3 +55,26 @@ save fields. The audit did not establish any unrelated bugs requiring a separate
 issue. Full surf/Fly/ledge/spinner routes, scripted NPC sequences, crowded maps,
 and every connected-map boundary remain outside this test coverage; the warp
 state check is an isolated routine test, not a complete spinner-map playthrough.
+
+## Optional follower shadows
+
+Follower jumps now preflight an empty object struct, live facing OAM footprints
+(including weather), the last emitted scanlines around the proposed shadow, and
+an available or exactly matching gray palette. Palette sharing includes normal/
+Pokémon type and current/previous glow identities. Disabled palette updates and
+uninitialized visible footprints conservatively deny the cosmetic effect.
+A failed check skips `SpawnShadow`; it never cancels the jump. Player/NPC shadows
+retain their existing behavior.
+
+The scanline check uses the current emitted frame and conservatively includes
+the grounded follower. It is a spawn-time check, not a reservation against later
+NPC movement or new essential effects during the shadow's lifetime. The palette
+check refreshes existing owners before probing and does not allocate a ninth
+identity for the follower shadow. Essential emote exhaustion remains separate.
+
+The additional vibeEmu fixtures test full palettes, matching gray sharing,
+fading/mon palette mismatches, OAM and weather capacity, full object storage,
+horizontally invisible scanline entries, BC preservation, and player shadows.
+The current Slowpoke Well save replay `left:1,wait:8,a:2,wait:140` produces 101
+snapshots with zero palette mismatches after this change, versus 21 mismatch
+frames before it. Pikachu still completes the three interaction jumps.

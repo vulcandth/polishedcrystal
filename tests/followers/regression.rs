@@ -283,3 +283,89 @@ fn goldenrod_harbor_gate_saved_game() {
     m.frames(60, 0xff);
     m.assert_follower_palette();
 }
+
+// Full objects/real compiled palette allocator, with simple four-entry facings.
+fn shadow_fixture(objects: u16) -> Machine {
+    let mut m = Machine::new();
+    for i in 0..objects {
+        m.write("wObjectStructs", i * 34, if i == 1 { 0xda } else { 1 });
+        m.write("wObjectStructs", i * 34 + 16, 4);
+        m.write("wObjectStructs", i * 34 + 17, 4);
+        m.write("wObjectStructs", i * 34 + 33, if i == 1 { 0x80 } else { i as u8 });
+    }
+    m.write("wFollowerSpriteY", 0, 64);
+    m.write("hMapObjectIndexBuffer", 0, 1);
+    m.call("ClearSavedObjPals", 0, "wFollowerStruct");
+    m
+}
+
+#[test]
+fn optional_shadow_skips_ninth_palette_but_keeps_jump() {
+    let mut m = shadow_fixture(8);
+    m.call("CheckForUsedObjPals", 0, "wFollowerStruct");
+    let before: Vec<_> = (0..8).map(|i| m.read("wLoadedObjPal0", i)).collect();
+    m.call("JumpInPlace", 0, "wFollowerStruct");
+    assert_eq!(m.read("wObjectStructs", 8 * 34), 0, "no shadow spawned");
+    assert_eq!(m.read("wFollowerStepDuration", 0), 4, "jump still starts");
+    assert_ne!(m.read("wFollowerStepType", 0), 0);
+    let after: Vec<_> = (0..8).map(|i| m.read("wLoadedObjPal0", i)).collect();
+    assert_eq!(before, after, "no live palette displaced");
+    assert_eq!(u16::from_be_bytes([m.gb.cpu.b,m.gb.cpu.c]),m.symbols["wFollowerStruct"].1);
+}
+
+#[test]
+fn optional_shadow_uses_free_or_identical_palette_but_not_a_fading_or_mon_match() {
+    for (objects, gray, transition, mon, allowed) in [
+        (7, false, false, false, true),
+        (8, true, false, false, true),
+        (8, true, true, false, false),
+        (8, true, false, true, false),
+    ] {
+        let mut m = shadow_fixture(objects);
+        if gray {m.write("wObjectStructs", 7*34+33,28);}
+        if transition {m.write("wObjectPrevGlowTypes",7,0x81);}
+        if mon {m.write("wObjectStructs",7*34,0xda);}
+        m.call("SpawnShadow",0,"wFollowerStruct");
+        assert_eq!(m.read("wObjectStructs",objects*34)!=0,allowed,
+                   "objects={objects} gray={gray} transition={transition} mon={mon}");
+        if allowed {
+            assert_eq!(m.read("wObjectStructs",objects*34+3),0x15);
+            assert_eq!(m.read("wObjectStructs",objects*34+32),1);
+        }
+    }
+}
+
+#[test]
+fn optional_shadow_respects_oam_weather_and_struct_capacity() {
+    for (objects, weather_bytes, allowed) in [(9,0,true),(10,0,false),(9,8,false),(13,0,false)] {
+        let mut m=shadow_fixture(objects);
+        // Share the NPC palettes so this test isolates OAM/struct capacity.
+        for i in 2..objects {m.write("wObjectStructs",i*34+33,0);}
+        m.write("hUsedWeatherSpriteIndex",0,weather_bytes);
+        m.call("SpawnShadow",0,"wFollowerStruct");
+        let active=(0..13).filter(|i| m.read("wObjectStructs",i*34)!=0).count();
+        assert_eq!(active,objects as usize+usize::from(allowed),"objects={objects}, weather={weather_bytes}");
+    }
+}
+
+#[test]
+fn optional_shadow_counts_invisible_horizontal_oam_on_its_scanlines() {
+    for (entries,y,allowed) in [(8,88,true),(9,88,false),(10,40,true)] {
+        let mut m=shadow_fixture(2);
+        for i in 0..entries {
+            m.write("wShadowOAM",i*4,y);
+            m.write("wShadowOAM",i*4+1,0); // invisible X still selects on hardware
+        }
+        m.call("SpawnShadow",0,"wFollowerStruct");
+        assert_eq!(m.read("wObject2Struct",0)!=0,allowed,"entries={entries}, y={y}");
+    }
+}
+
+#[test]
+fn player_shadows_keep_existing_behavior_when_follower_shadow_is_denied() {
+    let mut m=shadow_fixture(8);
+    m.write("hMapObjectIndexBuffer",0,0);
+    m.call("SpawnShadow",0,"wPlayerStruct");
+    assert_ne!(m.read("wObjectStructs",8*34),0);
+    assert_eq!(m.read("wObjectStructs",8*34+32),0);
+}

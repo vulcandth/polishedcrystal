@@ -2580,15 +2580,27 @@ SpawnPokeballClosing::
 
 SpawnShadow:
 	push bc
+	ld a, b
+	cp HIGH(wFollowerStruct)
+	jr nz, .spawn
+	ld a, c
+	cp LOW(wFollowerStruct)
+	jr nz, .spawn
+	call CanSpawnFollowerShadow
+	jr nc, .done
+.spawn
 	ld de, .ShadowObject
 	call CopyTempObjectData
 	call InitTempObject
+.done
 	pop bc
 	ret
 
 .ShadowObject:
 	; vtile, palette, movement
 	db $80, PAL_OW_EMOTE_GRAY, SPRITEMOVEDATA_SHADOW
+
+INCLUDE "engine/overworld/follower_shadow.asm"
 
 SpawnStrengthBoulderDust:
 	push bc
