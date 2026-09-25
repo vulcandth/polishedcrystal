@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overworld pressure audit</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui,sans-serif;background:#101720;color:#e8eef6;--muted:#a8bbce;--border:#344457;--panel:#182332;--mint:#74e4c1;--red:#ff9982}
+*{box-sizing:border-box}body{margin:0}header{padding:24px 28px 14px;border-bottom:1px solid var(--border)}h1{font-size:27px;margin:0 0 8px;letter-spacing:-.6px}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:12px 0 8px}p{color:var(--muted);line-height:1.5;margin:8px 0}button,input,select{font:inherit;color:inherit;background:#243349;border:1px solid #465b73;border-radius:5px;padding:7px 10px}button{cursor:pointer}button:hover{background:#334961}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}button[aria-current=true]{border-color:var(--mint);background:#24433f}button:disabled{opacity:.4;cursor:default}input[type=checkbox]{accent-color:var(--mint)}.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.toolbar label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.stats{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}.stat{min-width:155px;text-align:left;background:var(--panel)}.stat strong{font-size:23px;display:block}.stat span{color:var(--muted);font-size:12px}.shell{display:grid;grid-template-columns:255px minmax(500px,1fr) 330px;gap:18px;padding:20px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:0}.sidebar{align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.sidebar input{width:100%}.mapbutton{display:block;width:100%;text-align:left;margin:7px 0;padding:10px}.mapbutton strong{display:block;overflow-wrap:anywhere}.mapbutton small{display:block;margin-top:5px;color:var(--muted)}.bad{color:var(--red)}.good{color:var(--mint)}.muted,small{color:var(--muted)}.label{display:inline-block;padding:2px 6px;border:1px solid var(--border);border-radius:4px;font-size:11px;margin-right:4px}.stage{overflow:auto;background:#0c121b;border-radius:5px;position:relative}.stage canvas{display:block;image-rendering:pixelated;max-width:100%;height:auto;margin:auto}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);line-height:1.7;margin:10px 0}.legend b{padding:0 5px;border-radius:3px;background:#354358;color:white}.legend .player{background:#146787}.legend .follower{background:#8d6905}.legend .npc{background:#6b448c}.case-list{max-height:280px;overflow:auto;margin-top:8px}.casebutton{display:block;width:100%;text-align:left;margin:6px 0;line-height:1.5}.casebutton small{display:block}.details{align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.budget{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:9px 0}.budget strong{font-size:18px}.actor{width:100%;display:block;text-align:left;margin:5px 0}.actor small{display:block}.message{border-left:3px solid #dcb775;padding-left:9px;font-size:12px}.selected-title{font-size:15px;color:var(--mint);overflow-wrap:anywhere}pre{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:500px;overflow:auto}details{margin:12px 0}#position{min-height:24px;margin:6px 0;color:var(--muted);font-size:12px}#casepicker{width:100%}#overview{cursor:crosshair}#resource-summary{font-size:12px}#focus-note{font-size:12px}.section-space{margin-top:18px}a{color:var(--mint)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:1200px){.shell{grid-template-columns:220px minmax(400px,1fr)}.details{grid-column:2;position:static;max-height:none}.sidebar{grid-row:1 / 3}}
+@media(max-width:750px){header{padding:16px}.shell{display:block;padding:12px}.sidebar,.details{position:static;max-height:none;margin-bottom:15px}.sidebar #maps{max-height:220px;overflow:auto}.panel{margin-bottom:12px}.stat{min-width:135px}.toolbar{gap:8px}}
+</style>
+<header>
+<h1>Overworld pressure audit</h1>
+<p>Find the maps and positions that exceed sprite or palette capacity. Static placements are candidates; emulator traces provide observed evidence.</p>
+<div id="stats" class="stats"></div>
+<div class="toolbar">
+<label>Maps <select id="status"><option value="problems">With exceeded limits</option><option value="all">All maps</option><option value="gaps">Coverage gaps</option></select></label>
+<label>Resource <select id="resource"><option value="all">All resources</option><option value="palettes">Object palettes · 8</option><option value="scanline">Per scanline · 10</option><option value="oam">Total OAM · 40</option></select></label>
+<label>Follower <select id="follower"><option value="both">Both</option><option value="on">Visible</option><option value="off">Absent</option></select></label>
+<label>Weather <select id="weather"><option value="both">Both</option><option value="on">Reserved</option><option value="off">Clear</option></select></label>
+<label>Emote <select id="emote"><option value="both">Both</option><option value="on">Active</option><option value="off">Absent</option></select></label>
+<label>Effects <select id="effects"><option value="both">Both</option><option value="on">Movement effects</option><option value="off">None</option></select></label>
+<button id="previous">← Previous case</button><button id="next">Next case →</button>
+<span id="navigation" class="muted" aria-live="polite"></span>
+</div>
+</header>
+<div class="shell">
+<aside class="sidebar panel"><h2>Maps</h2><label class="sr-only" for="search">Search maps</label><input id="search" type="search" placeholder="Search maps…"><p id="map-count"></p><div id="maps"></div><details><summary>Run metadata</summary><pre id="metadata"></pre></details></aside>
+<main class="panel">
+<h2 id="map-title">Choose a map</h2><p id="summary"></p>
+<div class="toolbar"><label><input id="heat" type="checkbox" checked>Problem cells</label><label><input id="glow" type="checkbox" checked>Glow cells</label><label><input id="anchors" type="checkbox" checked>Map objects</label><label><input id="reach" type="checkbox">Reachability</label><label><input id="gridlines" type="checkbox">Tile grid</label></div>
+<div class="stage"><canvas id="overview" aria-label="Map artwork and problem locations"></canvas></div><div id="position">Click a marked cell to inspect its cases.</div>
+<div class="legend"><span><b class="player">P</b>Player</span><span><b class="follower">F</b>Pikachu</span><span><b class="npc">#</b>Object</span><span><b>!</b>Emote</span><span style="color:#ffb473">Orange tiles: glow</span><span style="color:#ff9982">Red tiles: exceeded limit</span></div>
+<div class="toolbar"><h3>Cases at this location</h3><button id="all-locations">Show map peaks</button></div>
+<select id="casepicker" aria-label="Select a case"></select><div id="cases" class="case-list"></div>
+<h3 class="section-space">Selected scenario</h3><p id="focus-note"></p>
+<div class="stage"><canvas id="focus" aria-label="Selected scenario with screen and loading boundaries"></canvas></div>
+<div class="legend"><span style="color:#74e4c1">Solid mint: 160×144 screen</span><span style="color:#ffc977">Dashed amber: object loading area</span><span style="color:#fb829e">Pink line: busiest scanline</span><span>Dotted outlines: unselected candidates</span></div>
+<p id="art-note" class="muted"></p><details><summary>Script and visibility coverage</summary><pre id="script-coverage"></pre></details><details><summary>Follower path replay candidates</summary><p>These literal NPC paths can reach a possible follower position. Script conditions, timing and follower handling must be checked in a replay before calling them collisions.</p><pre id="path-review"></pre></details>
+</main>
+<aside class="details panel"><h2>Case details</h2><div id="case-title" class="selected-title"></div><div id="budgets"></div><p id="resource-summary"></p><p id="scanline-note" class="message"></p><details><summary>Visibility state and evidence</summary><pre id="visibility"></pre></details><p id="assumption" class="message"></p><h3>Actors and palette identities</h3><p class="muted">Select an object to show its movement envelope and glow origin.</p><div id="actors"></div><details><summary>Raw case data</summary><pre id="detail"></pre></details></aside>
+</div>
+<script id="data" type="application/octet-stream" data-encoding="gzip">__REPORT_DATA__</script>
+<script>__REPORT_SCRIPT__</script>
+</html>
