@@ -465,6 +465,11 @@ CheckFollowerInvisOneStep:
 ;	pop hl
 	ret c
 	res FOLLOWER_INVISIBLE_ONE_STEP_F, [hl]
+	; A doorway reveal must not undo the Bicycle's stowed state. Dismounting
+	; has its own explicit release path.
+	ld a, [wPlayerState]
+	cp PLAYER_BIKE
+	ret z
 	bit FOLLOWER_IN_POKEBALL_F, [hl]
 	push bc
 	ld bc, wFollowerStruct

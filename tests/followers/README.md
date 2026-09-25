@@ -94,3 +94,11 @@ clear those flags. The spawn routine now checks storage before loading graphics
 and completes release directly if necessary. Normal and fallback releases share
 flag cleanup and refresh palettes. Fixtures cover a full 13-object pool and the
 complete normal 12-step animation, including cleanup and preserved freeze state.
+
+## Doorway reveal while biking
+
+The one-step reveal after a warp previously ignored the player's Bike state and
+opened Pikachu's ball on the next step. It now consumes the one-step reveal flag
+but keeps the follower hidden/in-ball while biking. The existing dismount path
+releases it. A ROM fixture reproduces the old unwanted ball spawn and checks that
+walking/ordinary palette-reveal regressions still pass.

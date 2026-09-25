@@ -408,3 +408,15 @@ fn successful_ball_animation_and_fallback_finish_the_same_release_state() {
     assert_eq!(m.read("wFollowerStateFlags",0),4,"only explicit freeze survives");
     m.assert_follower_palette();
 }
+
+#[test]
+fn warp_reveal_keeps_follower_stowed_while_player_is_biking() {
+    let mut m=shadow_fixture(2);
+    m.write("wPlayerState",0,2); // PLAYER_BIKE
+    m.write("wFollowerFlags",0,1);
+    m.write("wFollowerStateFlags",0,11); // invisible, one step, in ball
+    m.call("CheckFollowerInvisOneStep",0,"wPlayerStruct");
+    assert_eq!(m.read("wObject2Struct",0),0,"no release while still biking");
+    assert_eq!(m.read("wFollowerStateFlags",0),9);
+    assert_eq!(m.read("wFollowerFlags",0)&1,1);
+}
