@@ -195,6 +195,44 @@
 	const MUSIC_TRAINER_BATTLE_PRISM           ; bf ; unused
 	const MUSIC_GYM_LEADER_BATTLE_PRISM        ; c0 ; unused
 	const MUSIC_PALETTE_BATTLE_PRISM           ; c1 ; unused
+
+; Pokémon Snap
+	const MUSIC_SNAP_MYSTERIOUS_SIGHTING       ; c2
+	const MUSIC_SNAP_TITLE                     ; c3
+	const MUSIC_SNAP_GALLERY                   ; c4
+	const MUSIC_SNAP_OPTIONS_MENU              ; c5
+	const MUSIC_SNAP_YOUNG_PHOTOGRAPHER        ; c6
+	const MUSIC_SNAP_OAKS_LAB                  ; c7
+	const MUSIC_SNAP_COURSE_SELECT             ; c8
+	const MUSIC_SNAP_BEACH                     ; c9
+	const MUSIC_SNAP_CAMERA_CHECK              ; ca
+	const MUSIC_SNAP_OAKS_CHECK                ; cb
+	const MUSIC_SNAP_POKEMON_REPORT            ; cc
+	const MUSIC_SNAP_BEST_SHOT                 ; cd
+	const MUSIC_SNAP_TUNNEL                    ; ce
+	const MUSIC_SNAP_PHOTO_ALBUM               ; cf
+	const MUSIC_SNAP_VOLCANO                   ; d0
+	const MUSIC_SNAP_CAVE                      ; d1
+	const MUSIC_SNAP_RIVER                     ; d2
+	const MUSIC_SNAP_VALLEY                    ; d3
+	const MUSIC_SNAP_HUT_BY_THE_RIVER          ; d4
+	const MUSIC_SNAP_POKEMON_SIGNS             ; d5
+	const MUSIC_SNAP_FLUTE_1                   ; d6
+	const MUSIC_SNAP_FLUTE_2                   ; d7
+	const MUSIC_SNAP_FLUTE_3                   ; d8
+	const MUSIC_SNAP_OUT_OF_FILM               ; d9
+	const MUSIC_SNAP_RAINBOW                   ; da
+	const MUSIC_SNAP_STAFF_ROLL_1              ; db
+	const MUSIC_SNAP_STAFF_ROLL_2              ; dc
+	const MUSIC_SNAP_WELL_DONE                 ; dd
+	const MUSIC_SNAP_KEY_ITEM                  ; de
+	const MUSIC_SNAP_APPROACHING_MEW           ; df
+	const MUSIC_SNAP_CAVE_AMBIENCE             ; e0
+	const MUSIC_SNAP_JIGGLYPUFF_SONG           ; e1
+	const MUSIC_SNAP_UNKNOWN_4                 ; e2
+	const MUSIC_SNAP_UNKNOWN_5                 ; e3
+	const MUSIC_SNAP_WILDLIFE_1                ; e4
+	const MUSIC_SNAP_WILDLIFE_2                ; e5
 DEF NUM_MUSIC_SONGS EQU const_value
 
 ; GetMapMusic picks music for these values (see data/maps/alternate_music.asm)
@@ -203,3 +241,4 @@ DEF NUM_MUSIC_SONGS EQU const_value
 	const MUSIC_MAHOGANY_MART ; fe
 	const MUSIC_LAVENDER      ; fd
 DEF FIRST_ALT_MUSIC EQU const_value + 1
+assert NUM_MUSIC_SONGS <= FIRST_ALT_MUSIC

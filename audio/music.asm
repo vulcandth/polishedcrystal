@@ -565,4 +565,112 @@ INCLUDE "audio/music/stadium/mewtwobattle.asm"
 SECTION "Song - m02/lugiassong", ROMX
 INCLUDE "audio/music/m02/lugiassong.asm"
 
+SECTION "Song - snap/mysterioussighting", ROMX
+INCLUDE "audio/music/snap/mysterioussighting.asm"
+
+SECTION "Song - snap/title", ROMX
+INCLUDE "audio/music/snap/title.asm"
+
+SECTION "Song - snap/gallery", ROMX
+INCLUDE "audio/music/snap/gallery.asm"
+
+SECTION "Song - snap/optionsmenu", ROMX
+INCLUDE "audio/music/snap/optionsmenu.asm"
+
+SECTION "Song - snap/youngphotographer", ROMX
+INCLUDE "audio/music/snap/youngphotographer.asm"
+
+SECTION "Song - snap/oakslab", ROMX
+INCLUDE "audio/music/snap/oakslab.asm"
+
+SECTION "Song - snap/courseselect", ROMX
+INCLUDE "audio/music/snap/courseselect.asm"
+
+SECTION "Song - snap/beach", ROMX
+INCLUDE "audio/music/snap/beach.asm"
+
+SECTION "Song - snap/cameracheck", ROMX
+INCLUDE "audio/music/snap/cameracheck.asm"
+
+SECTION "Song - snap/oakscheck", ROMX
+INCLUDE "audio/music/snap/oakscheck.asm"
+
+SECTION "Song - snap/pokemonreport", ROMX
+INCLUDE "audio/music/snap/pokemonreport.asm"
+
+SECTION "Song - snap/bestshot", ROMX
+INCLUDE "audio/music/snap/bestshot.asm"
+
+SECTION "Song - snap/tunnel", ROMX
+INCLUDE "audio/music/snap/tunnel.asm"
+
+SECTION "Song - snap/photoalbum", ROMX
+INCLUDE "audio/music/snap/photoalbum.asm"
+
+SECTION "Song - snap/volcano", ROMX
+INCLUDE "audio/music/snap/volcano.asm"
+
+SECTION "Song - snap/cave", ROMX
+INCLUDE "audio/music/snap/cave.asm"
+
+SECTION "Song - snap/river", ROMX
+INCLUDE "audio/music/snap/river.asm"
+
+SECTION "Song - snap/valley", ROMX
+INCLUDE "audio/music/snap/valley.asm"
+
+SECTION "Song - snap/hutbytheriver", ROMX
+INCLUDE "audio/music/snap/hutbytheriver.asm"
+
+SECTION "Song - snap/pokemonsigns", ROMX
+INCLUDE "audio/music/snap/pokemonsigns.asm"
+
+SECTION "Song - snap/flute1", ROMX
+INCLUDE "audio/music/snap/flute1.asm"
+
+SECTION "Song - snap/flute2", ROMX
+INCLUDE "audio/music/snap/flute2.asm"
+
+SECTION "Song - snap/flute3", ROMX
+INCLUDE "audio/music/snap/flute3.asm"
+
+SECTION "Song - snap/outoffilm", ROMX
+INCLUDE "audio/music/snap/outoffilm.asm"
+
+SECTION "Song - snap/rainbow", ROMX
+INCLUDE "audio/music/snap/rainbow.asm"
+
+SECTION "Song - snap/staffroll1", ROMX
+INCLUDE "audio/music/snap/staffroll1.asm"
+
+SECTION "Song - snap/staffroll2", ROMX
+INCLUDE "audio/music/snap/staffroll2.asm"
+
+SECTION "Song - snap/welldone", ROMX
+INCLUDE "audio/music/snap/welldone.asm"
+
+SECTION "Song - snap/keyitem", ROMX
+INCLUDE "audio/music/snap/keyitem.asm"
+
+SECTION "Song - snap/approachingmew", ROMX
+INCLUDE "audio/music/snap/approachingmew.asm"
+
+SECTION "Song - snap/caveambience", ROMX
+INCLUDE "audio/music/snap/caveambience.asm"
+
+SECTION "Song - snap/jigglypuffsong", ROMX
+INCLUDE "audio/music/snap/jigglypuffsong.asm"
+
+SECTION "Song - snap/unknown4", ROMX
+INCLUDE "audio/music/snap/unknown4.asm"
+
+SECTION "Song - snap/unknown5", ROMX
+INCLUDE "audio/music/snap/unknown5.asm"
+
+SECTION "Song - snap/wildlife1", ROMX
+INCLUDE "audio/music/snap/wildlife1.asm"
+
+SECTION "Song - snap/wildlife2", ROMX
+INCLUDE "audio/music/snap/wildlife2.asm"
+
 ENDSECTION

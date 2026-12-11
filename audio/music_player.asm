@@ -7,13 +7,10 @@ DEF MP_DUTY0 EQU $29
 DEF MP_WAVEFORM0 EQU $2d
 
 
-SECTION "Music Player Graphics", ROMX
+SECTION "Music Player", ROMX
 
 MusicPlayerGFX:
 INCBIN "gfx/music_player/music_player.2bpp.lzp"
-
-
-SECTION "Music Player", ROMX
 
 MACRO jrbutton
 ; assumes hl == hJoyPressed

@@ -1,4 +1,5 @@
 Drumkits:
+	table_width 1
 	dr Drumkit0
 	dr Drumkit1
 	dr Drumkit2
@@ -6,6 +7,8 @@ Drumkits:
 	dr Drumkit4
 	dr Drumkit5
 	dr Drumkit6
+	dr Drumkit7
+	assert_table_length NUM_NOISE_SETS
 
 Drumkit0:
 	dr Drum00    ; rest
@@ -105,6 +108,22 @@ Drumkit6:
 	dr Snare9
 	dr Snare9
 	dr Snare9
+
+; Pokémon Snap: leave room for pitched drums on the other channels.
+Drumkit7:
+	dr Drum00
+	dr SnapKick
+	dr SnapSnare
+	dr Snare13
+	dr SnapShaker
+	dr Drum31
+	dr Triangle1
+	dr SnapConga
+	dr SnapRim
+	dr SnapChime
+	dr SnapSwell
+	dr Snare14
+	dr SnapKickStrong
 
 Drum00:
 ; unused
@@ -273,4 +292,37 @@ Drum36:
 Kick2:
 	noise_note 32, 10, 8, 107
 	noise_note 32, 7, 1, 0
+	sound_ret
+
+SnapShaker:
+	noise_note 32, 3, 1, 17
+	sound_ret
+
+SnapConga:
+	noise_note 32, 4, 1, 84
+	sound_ret
+
+SnapRim:
+	noise_note 32, 4, 1, 57
+	sound_ret
+
+SnapSwell:
+	noise_note 45, 1, -5, 19
+	noise_note 32, 4, 3, 18
+	sound_ret
+
+SnapKick:
+	noise_note 32, 6, 1, 101
+	sound_ret
+
+SnapKickStrong:
+	noise_note 32, 8, 1, 103
+	sound_ret
+
+SnapChime:
+	noise_note 32, 5, 3, 18
+	sound_ret
+
+SnapSnare:
+	noise_note 32, 8, 1, 50
 	sound_ret

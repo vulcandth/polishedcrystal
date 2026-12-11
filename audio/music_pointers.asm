@@ -195,4 +195,40 @@ Music:
 	dba Music_TrainerBattlePrism
 	dba Music_GymLeaderBattlePrism
 	dba Music_PaletteBattlePrism
+	dba Music_SnapMysteriousSighting
+	dba Music_SnapTitle
+	dba Music_SnapGallery
+	dba Music_SnapOptionsMenu
+	dba Music_SnapYoungPhotographer
+	dba Music_SnapOaksLab
+	dba Music_SnapCourseSelect
+	dba Music_SnapBeach
+	dba Music_SnapCameraCheck
+	dba Music_SnapOaksCheck
+	dba Music_SnapPokemonReport
+	dba Music_SnapBestShot
+	dba Music_SnapTunnel
+	dba Music_SnapPhotoAlbum
+	dba Music_SnapVolcano
+	dba Music_SnapCave
+	dba Music_SnapRiver
+	dba Music_SnapValley
+	dba Music_SnapHutByTheRiver
+	dba Music_SnapPokemonSigns
+	dba Music_SnapFlute1
+	dba Music_SnapFlute2
+	dba Music_SnapFlute3
+	dba Music_SnapOutOfFilm
+	dba Music_SnapRainbow
+	dba Music_SnapStaffRoll1
+	dba Music_SnapStaffRoll2
+	dba Music_SnapWellDone
+	dba Music_SnapKeyItem
+	dba Music_SnapApproachingMew
+	dba Music_SnapCaveAmbience
+	dba Music_SnapJigglypuffSong
+	dba Music_SnapUnknown4
+	dba Music_SnapUnknown5
+	dba Music_SnapWildlife1
+	dba Music_SnapWildlife2
 	assert_table_length NUM_MUSIC_SONGS
