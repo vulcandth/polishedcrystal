@@ -1,3 +1,6 @@
+; Alternate Poké Flute broadcast at 19.0 on the dial
+DEF SNAP_FLUTE_FREQUENCY EQU 19 * 4 - 2
+
 ; radio channel ids
 ; indexes for:
 ; - RadioChannelSongs (see data/radio/channel_music.asm)

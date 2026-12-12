@@ -112,11 +112,11 @@ MusicPlayer::
 ; Load graphics
 	ld hl, MusicPlayerGFX
 	ld de, vTiles2
-	lb bc, BANK(MusicPlayerGFX), $47
+	lb bc, BANK(MusicPlayerGFX), MP_WAVEFORM0 + NUM_WAVEFORMS * 2
 	call DecompressRequest2bpp
 
 	ld hl, vTiles0
-	ld de, wDecompressScratch tile $47
+	ld de, wDecompressScratch tile (MP_WAVEFORM0 + NUM_WAVEFORMS * 2)
 	ld c, 5
 	call Request2bppInWRA6
 

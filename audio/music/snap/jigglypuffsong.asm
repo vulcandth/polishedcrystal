@@ -2,85 +2,58 @@
 ; Music by Ikuko Mimori
 
 Music_SnapJigglypuffSong:
-	channel_count 2
-	channel 1, Music_SnapJigglypuffSong_Ch1
-	channel 2, Music_SnapJigglypuffSong_Ch2
+	channel_count 1
+	channel 3, Music_SnapJigglypuffSong_Ch3
 
-Music_SnapJigglypuffSong_Ch1:
+Music_SnapJigglypuffSong_Ch3:
 	tempo 172
 	volume 7, 7
-	vibrato 8, 3, 4
+	vibrato 8, 2, 4
 .loop:
-	duty_cycle 2
-	note_type 8, 8, 7
-	octave 3
-	pitch_slide 1, 3, D_
+	note_type 8, 1, 14
+	octave 4
+	pitch_slide 1, 4, D_
 	sound_call .phrase1
 	note F#, 11
-	rest 3
+	volume_envelope 2, 14
+	note F#, 2
+	volume_envelope 3, 14
+	note F#, 1
+	volume_envelope 1, 14
 	note E_, 3
 	note F#, 8
 	rest 1
-	volume_envelope 8, 0
-	pitch_slide 1, 3, D_
+	pitch_slide 1, 4, D_
 	note D#, 12
-	rest 12
-	volume_envelope 8, 7
-	pitch_slide 1, 3, D_
+	volume_envelope 2, 14
+	note D_, 2
+	volume_envelope 3, 14
+	note D_, 4
+	rest 6
+	volume_envelope 1, 14
+	pitch_slide 1, 4, D_
 	sound_call .phrase1
-	note_type 16, 8, 0
+	note_type 16, 1, 14
 	note F#, 12
-	note_type 8, 8, 0
+	note_type 8, 2, 14
+	note F#, 2
+	volume_envelope 3, 14
+	note F#, 4
 	rest 16
-	rest 10
+	rest 4
 	sound_jump .loop
 
 .phrase1:
 	note D#, 11
-	rest 3
+	volume_envelope 2, 14
+	note D_, 2
+	volume_envelope 3, 14
+	note D_, 1
+	volume_envelope 1, 14
 	note G_, 4
 	note D_, 6
 	note E_, 11
 	rest 1
-	pitch_slide 1, 3, G#
-	note G_, 10
-	sound_ret
-
-Music_SnapJigglypuffSong_Ch2:
-	vibrato 8, 3, 4
-	pitch_offset 1
-.loop:
-	note_type 8, 8, 3
-	rest 2
-	duty_cycle 2
-	volume_envelope 3, 4
-	octave 3
-	pitch_slide 1, 3, D_
-	sound_call .phrase1
-	note F#, 11
-	rest 3
-	note E_, 3
-	note F#, 8
-	rest 1
-	pitch_slide 1, 3, D_
-	note D#, 12
-	rest 12
-	pitch_slide 1, 3, D_
-	sound_call .phrase1
-	note_type 16, 3, 4
-	note F#, 12
-	note_type 8, 3, 4
-	rest 16
-	rest 8
-	sound_jump .loop
-
-.phrase1:
-	note D#, 11
-	rest 3
-	note G_, 4
-	note D_, 6
-	note E_, 11
-	rest 1
-	pitch_slide 1, 3, G#
+	pitch_slide 1, 4, G#
 	note G_, 10
 	sound_ret

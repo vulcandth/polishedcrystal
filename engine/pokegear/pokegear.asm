@@ -965,6 +965,7 @@ RadioChannels:
 	dbw 52, .RuinsOfAlphRadio
 	dbw 64, .PlacesAndPeople
 	dbw 72, .LetsAllSing
+	dbw SNAP_FLUTE_FREQUENCY, .PokeFluteRadio
 	dbw 78, .PokeFluteRadio
 	dbw 80, .EvolutionRadio
 	db -1
@@ -1117,8 +1118,13 @@ LoadStation_RocketRadio:
 	jr LoadRadioStation
 
 LoadStation_PokeFluteRadio:
-	ld a, POKE_FLUTE_RADIO
+	ld a, [wRadioTuningKnob]
+	cp SNAP_FLUTE_FREQUENCY
+	ld de, SnapFluteStationName
+	jr z, .load
 	ld de, PokeFluteStationName
+.load
+	ld a, POKE_FLUTE_RADIO
 	jr LoadRadioStation
 
 LoadStation_EvolutionRadio:
@@ -1172,6 +1178,7 @@ UnknownStationName:   db "?????@"
 PlacesAndPeopleName:  db "Places & People@"
 LetsAllSingName:      db "Let's All Sing!@"
 PokeFluteStationName: db "# Flute@"
+SnapFluteStationName: db "Snap # Flute@"
 
 _TownMap:
 	ld hl, wOptions1

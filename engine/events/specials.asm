@@ -265,7 +265,10 @@ SpecialSnorlaxAwake:
 
 ; check background music
 	ld a, [wMapMusic]
+	cp MUSIC_SNAP_FLUTE_1
+	jr z, .flute
 	cp MUSIC_POKE_FLUTE_CHANNEL
+.flute
 	ld a, TRUE
 	jr z, .done
 	xor a ; ld a, FALSE

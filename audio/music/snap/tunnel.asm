@@ -11,207 +11,156 @@ Music_SnapTunnel:
 Music_SnapTunnel_Ch1:
 	tempo 174
 	volume 7, 7
-	vibrato 10, 2, 4
+	vibrato 14, 1, 4
 .loop:
 	duty_cycle 2
-	note_type 6, 6, 7
+	note_type 6, 5, 0
 	octave 2
 	note A_, 16
 	note A_, 16
-	note_type 12, 6, 7
+	note_type 12, 5, 0
 	note A_, 16
 	octave 3
-	note_type 6, 6, 7
+	note_type 6, 5, 0
 	note C_, 16
-	note_type 12, 6, 7
+	note_type 12, 5, 0
 	note C_, 16
-	note_type 6, 6, 7
+	note_type 6, 5, 0
 	note D_, 16
-	note_type 12, 6, 7
+	note_type 12, 5, 0
 	note E_, 16
 	note F_, 16
 	note E_, 12
-	note_type 6, 6, 7
+	note_type 6, 5, 0
 	note C_, 8
 	note D_, 16
 	note E_, 16
 	sound_jump .loop
 
 Music_SnapTunnel_Ch2:
-	vibrato 10, 2, 4
 .loop:
-	duty_cycle 1
-	note_type 6, 6, 1
+	duty_cycle 2
+	note_type 6, 3, 2
 	sound_call .phrase1
-	sound_call .phrase3
-	note A_, 2
-	rest 2
+	octave 3
+	note A_, 4
 	sound_call .phrase1
 	sound_call .phrase2
 	octave 2
-	note A_, 2
+	note A_, 4
 	sound_call .phrase2
 	octave 2
-	note A_, 2
-	sound_call .phrase3
-	note A_, 2
-	rest 2
+	note A_, 4
+	octave 3
+	note A_, 4
 	sound_jump .loop
 
 .phrase1:
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
-	rest 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	rest 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	octave 2
-	note A_, 2
+	note A_, 4
 	sound_ret
 
 .phrase2:
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
+	note A_, 4
+	note C_, 4
 	octave 2
-	note A_, 2
+	note A_, 4
 	octave 3
-	note C_, 2
-	note A_, 2
-	rest 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	sound_ret
-
-.phrase3:
-	octave 3
-	note C_, 2
-	note A_, 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
-	note A_, 2
-	octave 2
-	note A_, 2
-	octave 3
-	note C_, 2
+	note A_, 4
+	note C_, 4
 	sound_ret
 
 Music_SnapTunnel_Ch3:
 .loop:
-	note_type 6, 1, 1
+	note_type 6, 1, 13
 	sound_call .phrase1
-	sound_call .phrase2
+	note E_, 5
+	rest 11
+	note G_, 4
+	note F#, 5
+	rest 3
+	note D#, 4
+	note E_, 5
+	rest 3
 	sound_call .phrase1
-	sound_call .phrase2
+	note E_, 5
+	rest 11
+	note G_, 4
+	note F#, 5
+	rest 3
+	note D#, 4
+	note E_, 6
+	rest 2
 	sound_jump .loop
 
 .phrase1:
+	octave 1
+	note A_, 5
+	rest 3
 	octave 2
-	note A_, 4
-	rest 4
-	octave 3
 	note D#, 4
-	note E_, 4
-	rest 4
+	note E_, 5
+	rest 3
 	note D#, 4
-	note E_, 4
-	rest 12
+	note E_, 5
+	rest 11
 	note G_, 4
-	note F#, 4
-	rest 4
+	note F#, 5
+	rest 3
 	note D#, 4
-	note E_, 4
-	rest 4
+	note E_, 5
+	rest 3
+	octave 1
+	note A_, 5
+	rest 3
 	octave 2
-	note A_, 4
-	rest 4
-	octave 3
 	note D#, 4
-	note E_, 4
-	rest 4
+	note E_, 5
+	rest 3
 	note D#, 4
-	sound_ret
-
-.phrase2:
-	note E_, 4
-	rest 12
-	note G_, 4
-	note F#, 4
-	rest 4
-	note D#, 4
-	note E_, 4
-	rest 4
 	sound_ret
 
 Music_SnapTunnel_Ch4:
@@ -227,7 +176,7 @@ Music_SnapTunnel_Ch4:
 	sound_jump .loop
 
 .phrase1:
-	drum_note 3, 4
+	drum_note 7, 4
 	drum_note 4, 4
 	drum_note 12, 4
 	drum_note 4, 3
@@ -235,8 +184,8 @@ Music_SnapTunnel_Ch4:
 	drum_note 12, 4
 	drum_note 12, 4
 	drum_note 12, 4
-	drum_note 11, 4
-	drum_note 3, 4
+	drum_note 2, 4
+	drum_note 7, 4
 	drum_note 4, 4
 	drum_note 12, 4
 	drum_note 4, 3
@@ -244,8 +193,8 @@ Music_SnapTunnel_Ch4:
 	drum_note 12, 4
 	drum_note 1, 4
 	drum_note 12, 4
-	drum_note 11, 4
-	drum_note 3, 4
+	drum_note 2, 4
+	drum_note 7, 4
 	drum_note 4, 4
 	drum_note 12, 4
 	drum_note 4, 3
@@ -256,8 +205,8 @@ Music_SnapTunnel_Ch4:
 .phrase2:
 	drum_note 12, 4
 	drum_note 12, 4
-	drum_note 11, 4
-	drum_note 3, 4
+	drum_note 2, 4
+	drum_note 7, 4
 	drum_note 4, 4
 	drum_note 12, 4
 	drum_note 4, 3
@@ -265,5 +214,5 @@ Music_SnapTunnel_Ch4:
 	drum_note 12, 4
 	drum_note 1, 4
 	drum_note 12, 4
-	drum_note 11, 2
+	drum_note 2, 2
 	sound_ret

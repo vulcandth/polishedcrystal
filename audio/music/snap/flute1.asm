@@ -1,156 +1,98 @@
 ; Pokémon Snap — Poké Flute 1
 ; Music by Ikuko Mimori
+; Step down the wave level on the same pitch for a short release.
 
 Music_SnapFlute1:
-	channel_count 2
-	channel 1, Music_SnapFlute1_Ch1
-	channel 2, Music_SnapFlute1_Ch2
+	channel_count 1
+	channel 3, Music_SnapFlute1_Ch3
 
-Music_SnapFlute1_Ch1:
+Music_SnapFlute1_Ch3:
 	tempo 159
 	volume 7, 7
-	vibrato 10, 2, 4
-	duty_cycle 2
-	note_type 6, 8, 6
-	octave 3
-	note C_, 8
-	note G_, 2
-	rest 6
-	note G_, 2
-	rest 6
-	note C_, 8
-	note G_, 2
-	rest 6
-	note G_, 2
-	rest 6
+.loop:
+	note_type 6, 1, 14
 	octave 4
-	note C_, 16
-	octave 3
-	note G_, 8
-	octave 4
-	note E_, 6
-	rest 2
-	octave 3
-	note G_, 4
-	note F_, 4
-	note E_, 4
-	note C_, 4
-	octave 4
-	note D_, 8
-	note E_, 11
-	rest 1
-	note F_, 4
-	note E_, 6
-	rest 2
-	octave 3
-	note C_, 4
-	note D_, 4
-	note E_, 4
-	note G_, 3
-	rest 1
-	octave 4
-	note F_, 7
-	rest 1
-	note G_, 4
-	note F_, 4
-	note E_, 4
-	note D_, 4
-	note E_, 4
-	note F_, 4
-	note G_, 4
-	rest 4
-	note C_, 4
-	rest 4
-	note E_, 6
-	rest 2
-	note D_, 2
-	note E_, 2
-	note D_, 2
-	note E_, 2
-	note D_, 1
-	note E_, 1
-	rest 1
-	note D_, 1
-	note C_, 2
-	note D_, 2
-	note C_, 4
-	rest 4
+	sound_call .phrase1
+	volume_envelope 1, 14
+	sound_call .phrase1
+	volume_envelope 1, 14
 	octave 5
+	note C_, 16
+	octave 4
+	note G_, 8
+	octave 5
+	note E_, 8
+	octave 4
+	note G_, 4
+	note F_, 4
+	note E_, 4
+	note C_, 4
+	octave 5
+	note D_, 8
+	note E_, 12
+	note F_, 4
+	note E_, 8
+	octave 4
+	note C_, 4
+	note D_, 4
+	note E_, 4
+	note G_, 4
+	octave 5
+	note F_, 8
+	note G_, 4
+	note F_, 4
+	note E_, 4
+	note D_, 4
+	note E_, 4
+	note F_, 4
+	note G_, 4
+	volume_envelope 2, 14
+	note G_, 2
+	volume_envelope 3, 14
+	note G_, 2
+	volume_envelope 1, 14
+	note C_, 4
+	volume_envelope 2, 14
 	note C_, 2
-	rest 14
-	sound_ret
+	volume_envelope 3, 14
+	note C_, 2
+	volume_envelope 1, 14
+	note E_, 8
+	note D_, 2
+	note E_, 2
+	note D_, 2
+	note E_, 2
+	note D_, 1
+	note E_, 2
+	note D_, 1
+	note C_, 2
+	note D_, 2
+	note C_, 4
+	volume_envelope 2, 14
+	note C_, 2
+	volume_envelope 3, 14
+	note C_, 2
+	volume_envelope 1, 14
+	octave 6
+	note C_, 2
+	volume_envelope 2, 14
+	note C_, 2
+	volume_envelope 3, 14
+	note C_, 4
+	rest 8
+	sound_jump .loop
 
-Music_SnapFlute1_Ch2:
-	vibrato 10, 2, 4
-	pitch_offset 1
-	note_type 6, 8, 3
-	rest 5
-	duty_cycle 2
-	volume_envelope 3, 4
-	octave 3
+.phrase1:
 	note C_, 8
 	note G_, 2
-	rest 6
+	volume_envelope 2, 14
 	note G_, 2
-	rest 6
-	note C_, 8
+	volume_envelope 3, 14
+	note G_, 4
+	volume_envelope 1, 14
 	note G_, 2
-	rest 6
+	volume_envelope 2, 14
 	note G_, 2
-	rest 6
-	octave 4
-	note C_, 16
-	octave 3
-	note G_, 8
-	octave 4
-	note E_, 6
-	rest 2
-	octave 3
+	volume_envelope 3, 14
 	note G_, 4
-	note F_, 4
-	note E_, 4
-	note C_, 4
-	octave 4
-	note D_, 8
-	note E_, 11
-	rest 1
-	note F_, 4
-	note E_, 6
-	rest 2
-	octave 3
-	note C_, 4
-	note D_, 4
-	note E_, 4
-	note G_, 3
-	rest 1
-	octave 4
-	note F_, 7
-	rest 1
-	note G_, 4
-	note F_, 4
-	note E_, 4
-	note D_, 4
-	note E_, 4
-	note F_, 4
-	note G_, 4
-	rest 4
-	note C_, 4
-	rest 4
-	note E_, 6
-	rest 2
-	note D_, 2
-	note E_, 2
-	note D_, 2
-	note E_, 2
-	note D_, 1
-	note E_, 1
-	rest 1
-	note D_, 1
-	note C_, 2
-	note D_, 2
-	note C_, 4
-	rest 4
-	octave 5
-	note C_, 2
-	rest 9
 	sound_ret

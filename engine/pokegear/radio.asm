@@ -1462,6 +1462,14 @@ StartRadioStation:
 	sub l
 	ld h, a
 	ld e, [hl]
+	ld a, e
+	cp MUSIC_POKE_FLUTE_CHANNEL
+	jr nz, .play
+	ld a, [wRadioTuningKnob]
+	cp SNAP_FLUTE_FREQUENCY
+	jr nz, .play
+	ld e, MUSIC_SNAP_FLUTE_1
+.play
 	farjp RadioMusicRestart
 
 INCLUDE "data/radio/channel_music.asm"

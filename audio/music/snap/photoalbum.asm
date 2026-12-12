@@ -11,23 +11,29 @@ Music_SnapPhotoAlbum:
 Music_SnapPhotoAlbum_Ch1:
 	tempo 199
 	volume 7, 7
-	vibrato 10, 2, 4
+	vibrato 14, 1, 4
 	duty_cycle 2
-	note_type 12, 8, 4
+	note_type 12, 6, 4
 	octave 4
 	note D#, 4
+	volume_envelope 6, 2
 	note C#, 2
 	note C_, 2
+	volume_envelope 6, 4
 	octave 3
 	note A#, 8
 	octave 4
 	note C#, 4
+	volume_envelope 6, 2
 	note C_, 2
 	octave 3
 	note A#, 2
+	volume_envelope 6, 4
 	note G#, 8
+	volume_envelope 6, 2
 	note G#, 2
 	note A#, 2
+	volume_envelope 6, 4
 	octave 4
 	note C_, 4
 	octave 3
@@ -37,7 +43,7 @@ Music_SnapPhotoAlbum_Ch1:
 	note G_, 4
 	note F_, 4
 	note D#, 8
-	volume_envelope 10, 7
+	volume_envelope 7, 7
 	octave 3
 	note G#, 8
 	note A#, 8
@@ -48,10 +54,11 @@ Music_SnapPhotoAlbum_Ch1:
 	note C_, 8
 	octave 3
 	note A#, 8
+	volume_envelope 6, 7
 	note G#, 8
 .loop:
 	duty_cycle 2
-	note_type 12, 10, 7
+	note_type 12, 7, 7
 	octave 4
 	note C_, 8
 	octave 3
@@ -64,25 +71,25 @@ Music_SnapPhotoAlbum_Ch1:
 	octave 3
 	note A#, 8
 	note G_, 4
-	volume_envelope 10, 4
+	volume_envelope 7, 4
 	note G#, 2
 	note A#, 2
-	volume_envelope 10, 7
+	volume_envelope 7, 7
 	octave 4
 	note C_, 10
-	volume_envelope 10, 4
+	volume_envelope 7, 4
 	octave 3
 	note A#, 2
 	note G#, 2
 	note G_, 2
-	volume_envelope 10, 7
+	volume_envelope 7, 7
 	note A#, 10
-	volume_envelope 10, 4
+	volume_envelope 7, 4
 	note G#, 2
 	note A#, 2
 	octave 4
 	note C_, 2
-	volume_envelope 10, 7
+	volume_envelope 7, 7
 	note D#, 4
 	note C#, 4
 	note C_, 4
@@ -93,9 +100,8 @@ Music_SnapPhotoAlbum_Ch1:
 	sound_jump .loop
 
 Music_SnapPhotoAlbum_Ch2:
-	vibrato 10, 2, 4
 	duty_cycle 2
-	note_type 12, 5, 4
+	note_type 12, 4, 4
 	octave 3
 	note G#, 8
 	note G_, 8
@@ -117,7 +123,7 @@ Music_SnapPhotoAlbum_Ch2:
 	note G#, 8
 .loop:
 	duty_cycle 2
-	note_type 12, 7, 3
+	note_type 12, 4, 2
 	sound_call .phrase1
 	note D#, 2
 	octave 4
@@ -199,7 +205,7 @@ Music_SnapPhotoAlbum_Ch3:
 	rest 16
 	rest 16
 	rest 16
-	volume_envelope 1, 3
+	volume_envelope 1, 13
 	octave 2
 	note G#, 8
 	note A#, 8
@@ -210,7 +216,7 @@ Music_SnapPhotoAlbum_Ch3:
 	note G_, 8
 	note G#, 8
 .loop:
-	note_type 12, 1, 3
+	note_type 12, 1, 13
 	octave 2
 	note G#, 8
 	note G_, 8

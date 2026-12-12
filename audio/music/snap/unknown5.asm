@@ -10,7 +10,7 @@ Music_SnapUnknown5_Ch1:
 	tempo 80
 	volume 7, 7
 	duty_cycle 2
-	note_type 6, 11, 2
+	note_type 6, 6, 3
 	octave 3
 	note B_, 7
 	rest 1
@@ -19,22 +19,22 @@ Music_SnapUnknown5_Ch1:
 	rest 1
 	note F#, 7
 	rest 1
-	note_type 12, 11, 4
+	note_type 12, 6, 4
 	note B_, 10
-	note_type 6, 11, 4
+	note_type 6, 6, 4
 	rest 4
 	sound_ret
 
 Music_SnapUnknown5_Ch2:
 	duty_cycle 2
-	note_type 6, 5, 4
+	note_type 6, 4, 4
 	octave 2
 	note B_, 8
 	octave 3
 	note D#, 8
 	note F#, 8
-	note_type 12, 5, 4
+	note_type 12, 4, 4
 	note B_, 10
-	note_type 6, 5, 4
+	note_type 6, 4, 4
 	rest 4
 	sound_ret

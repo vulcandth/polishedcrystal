@@ -295,34 +295,34 @@ Kick2:
 	sound_ret
 
 SnapShaker:
-	noise_note 32, 3, 1, 17
+	noise_note 32, 2, 1, 53
 	sound_ret
 
 SnapConga:
-	noise_note 32, 4, 1, 84
+	noise_note 32, 3, 1, 87
 	sound_ret
 
 SnapRim:
-	noise_note 32, 4, 1, 57
+	noise_note 32, 3, 1, 69
 	sound_ret
 
 SnapSwell:
-	noise_note 45, 1, -5, 19
-	noise_note 32, 4, 3, 18
+	noise_note 45, 1, -7, 37
+	noise_note 32, 3, 3, 37
 	sound_ret
 
 SnapKick:
-	noise_note 32, 6, 1, 101
+	noise_note 32, 5, 1, 102
 	sound_ret
 
 SnapKickStrong:
-	noise_note 32, 8, 1, 103
+	noise_note 32, 6, 1, 103
 	sound_ret
 
 SnapChime:
-	noise_note 32, 5, 3, 18
+	noise_note 32, 3, 2, 38
 	sound_ret
 
 SnapSnare:
-	noise_note 32, 8, 1, 50
+	noise_note 32, 5, 1, 53
 	sound_ret
