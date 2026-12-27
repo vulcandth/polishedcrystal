@@ -2,7 +2,7 @@
 
 This is a custom Pokémon game based on [the Pokémon Crystal disassembly](https://github.com/pret/pokecrystal).
 
-**[Polished Online](netcode/README.md)** — Build this branch to battle and trade through the Mobile Adapter. The guide covers a local server, two VibeEmu players, and in-game controls.
+**[Polished Online](netcode/README.md)** — Battle or trade with a friend using a Link Code, meet a group in a Private Room, or browse the public lobby. The guide covers local setup with VibeEmu and the Mobile Adapter.
 
 My goal is to create what the title says: an improved, polished version of Pokémon Crystal. It fixes bugs, takes into account the official game changes since 2001, and adds some new ideas of my own. Many features restore what was removed from R/B/Y, or original to HG/SS.
 

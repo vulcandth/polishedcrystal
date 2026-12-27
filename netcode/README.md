@@ -1,8 +1,32 @@
 # Polished Online
 
-Meet other Trainers at the right-hand desk on the second floor of a Pokémon Center. The attendant checks for a Mobile Adapter and asks you to save. Once you're online you can invite another Trainer to battle or trade.
+Visit the right-hand desk on the second floor of a Pokémon Center. The attendant checks for a Mobile Adapter and asks you to save. Once you connect, choose how to meet other Trainers.
 
-![Trainer list](../screenshots/online-lobby.png) ![Battle invitation](../screenshots/online-invite.png) ![Trade room](../screenshots/online-trade.png) ![Battle preview](../screenshots/online-matchup.png)
+![Polished Online menu](../screenshots/online-menu.png) ![Link Trade keypad](../screenshots/online-keypad.png) ![Partner confirmation](../screenshots/online-partner.png) ![Private Room](../screenshots/online-room.png)
+
+## Play with a friend
+
+1. Agree on **Battle** or **Trade** and pick eight digits together. Leading zeroes count. For example, enter `00791234` to see `0079 1234`.
+2. Both players choose **Link Code**, choose the same activity, then enter the code and select **OK**. Either player can start. Both must be searching on the same server at the same time.
+3. Check your partner's name and five-digit Trainer ID. If someone else used your code, decline and try another. Both players must accept before the link starts. A trade still requires a separate confirmation of the two Pokémon.
+
+Press **B** to cancel a search. If nobody matches within a minute, check the activity and all eight digits, then try again. A finished link returns both players to the main online menu.
+
+## Play with a group
+
+Choose **Private Room** and enter an eight-digit code. The first player opens the room. Everyone else enters the same code to join. The code stays in the header so you can share it with friends. Only Trainers in that room appear in its list. Choose a Trainer to invite them to battle or trade.
+
+You return to the same room after each link. Press **B** on the list to leave the room without disconnecting. The last player out closes the room. The same digits can be used again. Rooms and Link Codes are separate, even when the digits match.
+
+For an open game, choose **Browse Trainers**. Anyone in the public lobby can send or receive an invitation. The server has 18 connections in total across all menus, rooms and matches.
+
+![Public roster](../screenshots/online-lobby.png) ![Battle invitation](../screenshots/online-invite.png) ![Mobile Trade](../screenshots/online-trade.png) ![Battle preview](../screenshots/online-matchup.png)
+
+## Compatibility and privacy
+
+Codes require the game and server from this branch. A server that reports the menu command as unknown offers only the public lobby. Choose **Leave** or press **B** at that prompt to disconnect before sharing your profile. Older clients join the public lobby on an updated server.
+
+Use a trusted server and share your code privately. Anyone with the same code can join the room or match with you. The connection uses plain TCP. The server receives a profile containing your Trainer ID, party, nicknames, OT names and party mail. In a public lobby or private room, other clients on that roster can request this profile. A Link Code partner sees only your name and ID until both of you accept. The server keeps codes in memory and omits them from stored profiles and turn logs.
 
 ## Try it on one computer
 
@@ -15,17 +39,29 @@ Meet other Trainers at the right-hand desk on the second floor of a Pokémon Cen
 
 3. Open two copies of the local build under different filenames in [VibeEmu](https://github.com/vulcandth/vibeemu). Use two separate, backed-up v3.3.0 saves. Each Trainer needs a party. To battle, each team needs at least one Pokémon with HP remaining. Keep both emulators running, including the one in the background.
 4. In each window, open **Settings → Peripherals**, select **Mobile Adapter** as the serial device and choose **Apply and reconnect**. For independent adapter profiles, pass a different `--mobile-config <path>` to each instance. See [VibeEmu's Mobile Adapter guide](https://github.com/vulcandth/vibeemu/blob/main/docs/DESKTOP.md#mobile-adapter-gb).
-5. Visit the desk in each game. The first Trainer sees a phone while alone. The roster updates as other Trainers join. Check the five-digit Trainer ID when two names are alike.
+5. Visit the desk in each game and try a Link Code together. To try the roster instead, select **Browse Trainers** in both games. A phone appears while you are alone and the list updates as other Trainers join.
 
-Use this setup with trusted players. Other clients can request the uploaded profile, including Trainer ID, party data, nicknames, OT names and party mail. The protocol uses plain TCP. The explicit loopback address keeps this test server on your computer. The server runs in memory by default. See [persistence](../docs/netcode-persistence.md) for optional storage.
+The loopback address keeps this test server on your computer. It runs in memory by default. See [persistence](../docs/netcode-persistence.md) for optional storage.
+
+## Play on separate computers
+
+If you already have SSH access to a shared machine with local port forwarding enabled, you can use the same `online-local` build on each computer. Run `python -m netcode --host 127.0.0.1` once on the shared machine. Each remote player can then open a terminal on their own computer and run the following command with their SSH login and host.
+
+```sh
+ssh -N -L 127.0.0.1:57409:127.0.0.1:57409 user@host
+```
+
+Keep that terminal open while playing. Leave the local port free for the tunnel by stopping any separate test server on the player's computer. If a player is on the server machine itself, they can connect directly with the local build.
 
 ## Controls
 
 | Screen | Controls |
 | --- | --- |
-| Lobby | Up and Down select a Trainer. Left and Right turn pages. A opens Battle or Trade, or refreshes an empty list. B opens Stay or Leave. |
+| Online menu | Up and Down select a destination. A opens it. Choose Leave or press B to confirm going offline. |
+| Keypad | Move with the D-pad. A picks a digit. Del or B erases the last digit. B on an empty code goes back. After eight digits, press A on OK or press Start. |
+| Trainer list | Up and Down select a Trainer. Left and Right turn pages. A opens Battle or Trade, or refreshes an empty list. B goes back. On older servers, B opens Stay or Leave. |
 | Invitation | Choose Accept or Decline with Up or Down and A. B declines an incoming invitation or cancels your outgoing request. |
-| Battle | The preview shows both teams' available slots. Use the usual battle controls. Choosing Run forfeits the battle. A or B closes the result and returns to the lobby. |
+| Battle | The preview shows both teams' available slots. Use the usual battle controls. Choosing Run forfeits the battle. A or B closes the result. |
 | Mobile Trade | Use Up and Down to move through both parties and the Cancel row. A on a partner's Pokémon opens its summary. Select Cancel to leave the room. |
 | Trade offer | Press A on your own Pokémon for Summary, then Right to highlight Trade and A to offer. B can withdraw while waiting for the other player. Review the two Pokémon and choose Trade or Cancel. Both players must confirm. |
 
@@ -37,6 +73,8 @@ Run `python -m pytest -q netcode/tests` from the repository root with pytest ins
 
 For a two-player check in VibeEmu, use disposable saves and try these steps.
 
+- Enter different codes, then the same code with different activities. Check that neither matches. Cancel with B and try the same activity and code. Check both Trainer IDs and decline once before accepting.
+- Put one player in a room and the other in the public lobby. They should be invisible to each other. Join the same room, finish a link, then leave the room and check the other list.
 - Decline an invitation, cancel a second one, then send one in the opposite direction. Verify the selected name and ID on both screens.
 - Open each party's summary. Cancel a proposed trade, then complete one. Check both updated parties in the room and again after loading the saves.
 - Start a battle with a fainted first Pokémon. Check that both screens show the same healthy lead. If either party has fainted entirely, both players should return to the lobby.
