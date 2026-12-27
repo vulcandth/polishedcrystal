@@ -326,6 +326,7 @@ gfx/trade/poof_cable.2bpp: gfx/trade/poof.2bpp gfx/trade/cable.2bpp ; $Qcat $^ >
 gfx/trade/game_boy_cable.2bpp: gfx/trade/game_boy.2bpp gfx/trade/link_cable.2bpp ; $Qcat $^ > $@
 gfx/trade/trade_screen.2bpp: gfx/trade/border.2bpp gfx/trade/textbox.2bpp ; $Qcat $^ > $@
 gfx/mobile/ball.2bpp: tools/gfx += --remove-whitespace
+gfx/mobile/lobby_frame.2bpp: tools/gfx += --remove-whitespace
 gfx/mobile/ball_poof_cable.2bpp: gfx/mobile/ball.2bpp gfx/trade/poof.2bpp gfx/trade/cable.2bpp ; $Qcat $^ > $@
 gfx/mobile/mobile_trade_screen.2bpp: gfx/mobile/border.2bpp gfx/trade/textbox.2bpp gfx/mobile/border2.2bpp; $Qcat $^ > $@
 
