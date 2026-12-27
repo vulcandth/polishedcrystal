@@ -4,6 +4,10 @@ Visit the right-hand desk on the second floor of a Pokémon Center. The attendan
 
 ![Polished Online menu](../screenshots/online-menu.png) ![Link Trade keypad](../screenshots/online-keypad.png) ![Partner confirmation](../screenshots/online-partner.png) ![Private Room](../screenshots/online-room.png)
 
+**Play as a guest** for live battles, trades, rooms and Link Codes. Servers with [Trade Corner](../docs/trade-corner.md) enabled also offer **Wonder Trade**, **GTS Deposit** and **GTS Search**. These let you leave a Pokémon on the server and come back later. Only Trade Corner needs an account.
+
+![Trade Corner menu](../screenshots/online-corner.png) ![Website pairing keypad](../screenshots/online-pair.png) ![GTS offer](../screenshots/online-listing.png) ![Pickup notification](../screenshots/online-ready.png)
+
 ## Play with a friend
 
 1. Agree on **Battle** or **Trade** and pick eight digits together. Leading zeroes count. For example, enter `00791234` to see `0079 1234`.
@@ -26,7 +30,9 @@ For an open game, choose **Browse Trainers**. Anyone in the public lobby can sen
 
 Codes require the game and server from this branch. A server that reports the menu command as unknown offers only the public lobby. Choose **Leave** or press **B** at that prompt to disconnect before sharing your profile. Older clients join the public lobby on an updated server.
 
-Use a trusted server and share your code privately. Anyone with the same code can join the room or match with you. The connection uses plain TCP. The server receives a profile containing your Trainer ID, party, nicknames, OT names and party mail. In a public lobby or private room, other clients on that roster can request this profile. A Link Code partner sees only your name and ID until both of you accept. The server keeps codes in memory and omits them from stored profiles and turn logs.
+Use a trusted server and share your code privately. Anyone with the same code can join the room or match with you. Live play uses plain TCP. When you join a live mode, the server receives a profile containing your Trainer ID, party, nicknames, OT names and party mail. In a public lobby or private room, other clients on that roster can request this profile. A Link Code partner sees only your name and ID until both of you accept. The server keeps codes in memory and omits them from stored profiles and turn logs.
+
+Trade Corner uses [authenticated encryption](../docs/trade-corner-protocol.md) on the Game Boy. Use the one-time website key only on the pairing screen. Never share it as a Link Code or room code. The [setup guide](../docs/trade-corner.md#pair-once) covers linking, revocation and interrupted transfers.
 
 ## Try it on one computer
 
@@ -43,7 +49,13 @@ Use a trusted server and share your code privately. Anyone with the same code ca
 
 The loopback address keeps this test server on your computer. It runs in memory by default. See [persistence](../docs/netcode-persistence.md) for optional storage.
 
-## Play on separate computers
+To also try Wonder Trade or GTS, start the [game and account servers with a shared database](../docs/trade-corner.md#run-a-local-test). Use that game server in place of the command in step 2.
+
+## Connect to a remote server
+
+For a physical adapter or emulator, use the [direct server build](../docs/trade-corner.md#direct-connections-from-a-handheld) with the operator's address and port. The adapter connects over TCP. You can pair from a phone.
+
+### Optional SSH forwarding on computers
 
 If you already have SSH access to a shared machine with local port forwarding enabled, you can use the same `online-local` build on each computer. Run `python -m netcode --host 127.0.0.1` once on the shared machine. Each remote player can then open a terminal on their own computer and run the following command with their SSH login and host.
 
@@ -57,8 +69,9 @@ Keep that terminal open while playing. Leave the local port free for the tunnel 
 
 | Screen | Controls |
 | --- | --- |
-| Online menu | Up and Down select a destination. A opens it. Choose Leave or press B to confirm going offline. |
-| Keypad | Move with the D-pad. A picks a digit. Del or B erases the last digit. B on an empty code goes back. After eight digits, press A on OK or press Start. |
+| Online menu | Up and Down select a destination. A opens it. B asks before going offline. |
+| Link Code or room | Move with the D-pad. A picks a digit. Del or B erases the last digit. B on an empty code goes back. After eight digits, press A on OK or press Start. |
+| Trade Corner | Follow the [pairing and trading instructions](../docs/trade-corner.md). The 32-character setup key uses 0–9 and A–F. Press Start to submit. |
 | Trainer list | Up and Down select a Trainer. Left and Right turn pages. A opens Battle or Trade, or refreshes an empty list. B goes back. On older servers, B opens Stay or Leave. |
 | Invitation | Choose Accept or Decline with Up or Down and A. B declines an incoming invitation or cancels your outgoing request. |
 | Battle | The preview shows both teams' available slots. Use the usual battle controls. Choosing Run forfeits the battle. A or B closes the result. |
@@ -69,7 +82,7 @@ Keep both games running until **Trade completed!** and the updated parties appea
 
 ## Checking changes
 
-Run `python -m pytest -q netcode/tests` from the repository root with pytest installed. The server itself uses only the Python standard library. See the [wire format](../docs/netcode-protocol.md) and [locking guide](../docs/netcode-locking.md).
+Install `python -m pip install "./netcode[dev]"` in a virtual environment. From the repository root, run `python -m pytest -q netcode/tests`. The guest server only needs the Python standard library. See the [wire format](../docs/netcode-protocol.md) and [locking guide](../docs/netcode-locking.md).
 
 For a two-player check in VibeEmu, use disposable saves and try these steps.
 
@@ -80,3 +93,5 @@ For a two-player check in VibeEmu, use disposable saves and try these steps.
 - Start a battle with a fainted first Pokémon. Check that both screens show the same healthy lead. If either party has fainted entirely, both players should return to the lobby.
 - Battle, open a party summary mid-turn, then finish or forfeit. Verify the results agree and a rematch is available without leaving the desk.
 - Disconnect one emulator during a pending invitation or before trade approval. Verify the other can return to the lobby, leave and reconnect.
+- With Trade Corner enabled, pair two different saves. Deposit a Wonder Trade from each, disconnect and restart the server with the same database. Check both accounts, collect each delivery and reload the saves.
+- Try a GTS search and a matching deposit. Test withdrawing an unmatched offer and revoking a pairing. Confirm that guest play still works without a linked save.

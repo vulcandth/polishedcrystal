@@ -20,3 +20,9 @@ JOIN, FINDPARTNER and SETREPLY expire searches using a monotonic clock while hol
 `CommandContext.disconnect` delegates to `ServerState.handle_disconnect` before closing the socket. This removes the user and session and releases any pairing still associated with that user. `end_link` checks the opponent's current pair ID before modifying it. Normal completion can leave one uncollected turn until the second player catches up.
 
 When the server stops, it shuts down all client sockets before joining workers. This also wakes idle clients and readers waiting for a partial command. The same worker cleanup path runs for normal logouts, errors and shutdown.
+
+## Trade Corner
+
+Each connection's worker owns the challenge, authenticated visit and private party snapshot. These stay separate from the shared lobby profile. Leaving the menu or requesting another challenge discards the visit. The guest roster never waits for a player to type a pairing key.
+
+The game server and account site share a [SQLite database](netcode-persistence.md). Each trade operation opens a short transaction, checks the current account and device revision, and commits or rolls back before sending a reply. Matching updates both offers in the same write transaction. No lobby or battle lock is held during a database operation. A dedicated thread draws Wonder Trades even while players are offline. Slow database operations on that thread do not delay new guest connections. Shutdown signals the thread and waits for the current draw to finish.

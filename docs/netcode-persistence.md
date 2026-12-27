@@ -1,25 +1,32 @@
-# Netcode Persistence Plan
+# Polished Online storage
 
-The refactored server exposes repository interfaces under `netcode.storage` so that the default in-memory data structures can be swapped for SQLite, Postgres, or any other storage backend without touching the wire protocol.
+## Trade Corner
 
-## User blobs
+`python -m netcode --database data/netcode/corner.sqlite` enables Trade Corner. Use the same path for the [website](trade-corner.md#run-a-local-test). The normal server needs no database for live play.
 
-`UserRepository` receives the entire serialized user payload (OT, nicknames, mail) as opaque byte arrays. Production backends should store these blobs in binary columns (`BYTEA`/`BLOB`) so we keep perfect parity with the Game Boy structs and avoid lossy conversions. The built-in filesystem backend persists each upload to `data/netcode/users/user_<id>.bin` (or the directory configured via `--persistence-dir`).
+Both services check the SQLite application ID and schema version at startup. `python -m netcode.accounts --database data/netcode/corner.sqlite init` runs the same checks and pending migrations without opening a listener. A foreign database or newer schema is rejected. Migrations are ordered in [database.py](../netcode/database.py) and run in a write transaction. Add a new migration for any change to an already shipped schema.
 
-Room membership, Link Codes and search deadlines belong to the live connection. They are absent from the serialized profile and the filesystem backend's turn logs. A restart ends all rooms and searches.
+| Version | Contents |
+| --- | --- |
+| 1 | Accounts, Argon2id password hashes, session revisions, save bindings and last completed receipts |
+| 2 | One outstanding offer per account, including the exact deposit, optional request and retryable delivery |
+| 3 | Pairing seeds, credential handles, login counters, expiring one-time keys and rate-limit buckets |
 
-## Battle and trade logs
+Each operation owns its SQLite connection. Writes use `BEGIN IMMEDIATE` with synchronous commits. Both sides of a trade change state inside one transaction. The game server checks waiting Wonder Trades every two seconds, including when no clients are connected. After a restart the next draw uses the original creation times. GTS listings are checked when a reciprocal deposit activates.
 
-`BattleRepository.log_event` and `TradeRepository.log_trade` are triggered whenever new battle or trade turn payloads are generated. These bytes should also be written verbatim to binary fields so investigators can replay turns later. The filesystem backend stages these logs as hex-encoded lines under `battles/battle_<id>.log` and `trades/trade_<id>.log`, while metadata goes into companion JSON files. This is intentionally simple so the feature flag can be enabled before the real database schema lands.
+### Back up and restore
 
-## Wonder Trade queue
+1. Stop both services and wait for them to exit. Copy the database and the adjacent `corner.sqlite.pairing.key` to protected backups. Keep the key separate from the database backup. For an online database snapshot use SQLite's backup API instead of copying an open database file. A live snapshot may be older than a player's latest receipt.
+2. Protect the key as a server credential. Losing or replacing it prevents validation of existing pairings. The database contains sensitive trainer and trade data even without the key. Neither file belongs in source control or a public directory.
+3. Restore both files to a local directory with restricted access. Run `init` against a copy before upgrading production. Check the admin command and account site against the restored file and confirm a test account can resume a waiting trade.
+4. A rollback can put the server behind a cartridge. Investigate a mismatched receipt before restoring or deleting data. Never manufacture a replacement delivery or discard a pending one based only on its age.
 
-`WonderTradeQueue` abstracts the upcoming wonder-trade feature. Its interface mirrors a durable FIFO queue; the default implementation is an in-memory deque, but the filesystem backend flushes the queue to `wondertrade.queue` with length-prefixed blobs so entries survive restarts.
+The application cannot perform a distributed transaction with a Game Boy save. [Receipt processing](trade-corner-protocol.md#save-and-retry) keeps unconfirmed deliveries retryable. Two copies of the same save or a lost save are outside that guarantee.
 
-## Feature flag rollout
+## Optional live-play logging
 
-- Set `PO_SERVER_ENABLE_PERSISTENCE=1` (or pass `--enable-persistence`) to activate the filesystem repositories. Pair it with `PO_SERVER_PERSISTENCE_DIR=/path/to/dir` if the default `data/netcode` is not suitable.
-- Leave the flag off in production until the new schema is ready; the legacy script will continue to run in-memory and behave exactly as it always has.
-- Once the database migrations are finalized, point the repository hooks to the SQL-backed implementations but keep the same CLI flag so we can toggle back to the filesystem staging area if necessary.
+Live rooms, Link Codes, connections and turn state stay in memory. Restarting the service ends those sessions. `--enable-persistence` or `PO_SERVER_ENABLE_PERSISTENCE=1` independently enables diagnostic files for guest play. Choose a directory with `--persistence-dir` or `PO_SERVER_PERSISTENCE_DIR`. The default is `data/netcode`.
 
-These hooks, combined with the `ServerState` helpers, define explicit transaction boundaries for each mutation (user updates, battle/trade turns, wonder-trade submissions) and make it straightforward to plug in durable storage when the schema is finalized.
+- `users/user_<id>.bin` contains the complete live profile, including OT names, nicknames and party mail. IDs are connection-scoped and reusable.
+- `battles` and `trades` hold the turn logs. Limit access and define a retention period before enabling them.
+- These files contain no pairing keys, secure Trade Corner payloads, room codes or search deadlines. They cannot restore a trade. The former placeholder `wondertrade.queue` held random data and has no import path.

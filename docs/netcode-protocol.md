@@ -12,7 +12,7 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 | --- | --- | --- | --- |
 | 00 | DISCONNECT | — | No reply. The server closes the socket. |
 | 01 | STATUS | — | `01 id`, with `00` for a full or closed lobby |
-| 02 | WONDERTRADE | — | Reserved placeholder. The server queues and echoes 32 random bytes after `02`. The ROM does not use it. |
+| 02 | WONDERTRADE | — | Reserved, returns unknown command. Online Wonder Trade uses SECURE. |
 | 03 | SETINFO | chunk number, chunk bytes | `03` |
 | 04 | GETINFO | target ID, chunk number | `04`, chunk bytes |
 | 05 | LISTUSERS | — | `05 count`, then one entry per visible, ready Trainer |
@@ -26,10 +26,14 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 | 0D | MENU | — | `0D` |
 | 0E | JOIN | destination, eight digits | `0E` |
 | 0F | FINDPARTNER | — | `0F 00` while searching, otherwise `0F` and one 14-byte Trainer entry |
+| 10 | CORNER | — | `10` and 16 challenge bytes when enabled and in MENU |
+| 11 | SECURE | [Trade Corner record](trade-corner-protocol.md) | `11` and a sealed reply, or an error signal that ends the visit |
 
 ## Profiles and roster
 
-Server IDs are single bytes from 1 to 255. They are independent of the two-byte in-game Trainer ID. The allocator skips live IDs when it wraps. The server reserves a slot at connection. The client sends STATUS, probes with MENU and uploads four acknowledged SETINFO messages. MENU keeps the Trainer out of the public roster during registration.
+Server IDs are single bytes from 1 to 255. They are independent of the two-byte in-game Trainer ID. The allocator skips live IDs when it wraps. The server reserves a slot at connection. The client sends STATUS and probes with MENU, keeping the Trainer out of the public roster. A successful MENU allows the single-byte CORNER probe. A server with Trade Corner enabled receives the four acknowledged SETINFO messages only when the client chooses a live mode. The client refreshes that profile after a Trade Corner visit. Guest servers that decline the probe use the original upload at registration.
+
+Trade Corner takes its own encrypted party snapshot. A public profile, a lobby ID, a room code and a Trainer ID cannot authorize an account action. MENU and JOIN discard the secure visit.
 
 Older clients skip MENU and default to the public roster. If the server answers MENU with `81 01`, the ROM asks before uploading a public profile. The single-byte probe keeps the stream aligned. Clients must wait for a successful MENU before sending JOIN.
 
