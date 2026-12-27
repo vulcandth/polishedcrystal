@@ -873,6 +873,11 @@ wPO_LinkError:: db
 wPO_BattleResult:: db ; 0 or one plus WIN/LOSE/DRAW
 wPO_TradePollFrame:: db
 wPO_TradeOffering:: db ; B can withdraw before either player commits
+wPO_Mode:: db ; public roster, Link Code or private room
+wPO_MenuCursor:: db
+wPO_Key:: db ; keypad position in row order
+wPO_CodeLength:: db
+wPO_Code:: ds PO_CODE_LENGTH
 wPO_LobbyEnd::
 wPO_UserID:: db
 wPO_RequestTimer:: db

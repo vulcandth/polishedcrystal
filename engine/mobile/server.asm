@@ -14,6 +14,16 @@ DEF PO_CMD_BATTLETURN   EQU $09
 DEF PO_CMD_TRADETURN    EQU $0a
 DEF PO_CMD_SETREPLY     EQU $0b
 DEF PO_CMD_GETINFO_VER  EQU $0c
+DEF PO_CMD_MENU         EQU $0d
+DEF PO_CMD_JOIN         EQU $0e
+DEF PO_CMD_FINDPARTNER  EQU $0f
+
+; Menu order also determines the destination sent with JOIN.
+DEF PO_MODE_MENU        EQU 0
+DEF PO_MODE_PUBLIC      EQU 1
+DEF PO_MODE_LINK        EQU 2 ; JOIN sends the activity instead
+DEF PO_MODE_ROOM        EQU 3
+DEF PO_MODE_LEGACY      EQU 4 ; public roster on servers without MENU
 
 DEF PO_SIGNAL_ERROR       EQU $81
 DEF PO_SIGNAL_ASKBATTLE   EQU $86
@@ -34,8 +44,8 @@ DEF PO_ERROR_UNAUTHORIZED EQU $05
 DEF PO_ERROR_WITHANOTHER  EQU $06
 DEF PO_ERROR_REJECTED     EQU $07
 DEF PO_ERROR_DESYNCED     EQU $08
-; Local notices. These values do not appear on the wire.
 DEF PO_ERROR_TIMEOUT      EQU $09
+; Local notices. These values do not appear on the wire.
 DEF PO_ERROR_WITHDRAWN    EQU $0a
 DEF PO_ERROR_TRADE_ENDED  EQU $0b
 DEF PO_ERROR_BATTLE_ENDED EQU $0c
@@ -96,7 +106,7 @@ PO_Lobby:
 	and a
 	jr z, .register
 	cp PO_ERROR_OFFLINE
-	jr z, .offline
+	jmp z, .offline
 	cp PO_ERROR_REJECTED
 	jr nz, .show_error
 	ld a, [wPO_Activity]
@@ -113,6 +123,15 @@ PO_Lobby:
 	call PO_GetStatus
 	jr c, .offline
 	jr z, .closed
+	; Select the lobby before advertising a complete profile. Players
+	; entering codes must never briefly appear in the public roster.
+	ld a, [wPO_Mode]
+	and a
+	jr nz, .upload
+	call PO_ProbeMenu
+	jr c, .registration_error
+	jr nz, .disconnect
+.upload
 	call PO_UploadProfile
 	jr c, .registration_error
 	ld a, [wPO_BattleResult]
@@ -244,6 +263,8 @@ PO_StartBattle:
 
 INCLUDE "engine/mobile/protocol.asm"
 INCLUDE "engine/mobile/lobby.asm"
+INCLUDE "engine/mobile/codes.asm"
 INCLUDE "engine/mobile/lobby_ui.asm"
+INCLUDE "engine/mobile/keypad.asm"
 INCLUDE "engine/mobile/matchup.asm"
 INCLUDE "engine/mobile/trade_link.asm"

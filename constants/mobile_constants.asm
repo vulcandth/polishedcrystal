@@ -68,6 +68,7 @@ DEF MOBILE_CONFIG_IS_REGISTERED EQU $81
 DEF PO_USER_SIZE EQU 3 + NAME_LENGTH
 DEF PO_MAX_USERS EQU ($ff - 2) / PO_USER_SIZE
 DEF PO_PAGE_SIZE EQU 4
+DEF PO_CODE_LENGTH EQU 8 ; numeric digits, including leading zeroes
 
 ; SETINFO advances the peer's profile version once per acknowledged chunk.
 DEF PO_PROFILE_CHUNKS EQU 4

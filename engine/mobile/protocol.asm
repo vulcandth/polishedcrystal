@@ -388,12 +388,19 @@ PO_ExchangeData:
 ; length prefix itself never enters wPO_Data, even for a full roster.
 	ld [wPO_Command], a
 	push af
+	; The first TCP reply can lag behind the adapter's successful OPEN,
+	; especially during fast-forward. Give STATUS extra empty polls.
+	; Always send the request once, even when it takes several polls.
+	cp PO_CMD_STATUS
+	ld a, 8
+	jr nz, .ready
+	ld a, 20
+.ready
+	ld [wPO_EmptyPolls], a
 	ld hl, wPO_Data
 	call ExchangeTCPData
 	ld de, wPO_Data
 	ld c, 0 ; remaining payload bytes, 0 while awaiting the length
-	ld a, 8
-	ld [wPO_EmptyPolls], a
 .packet
 	jr c, .failed
 	ld a, [wMobilePacketSize]
@@ -467,7 +474,8 @@ PO_ExchangeTurn:
 	ld c, 120
 .poll
 	push bc
-	call PO_BeginPoll
+	xor a
+	ldh [hJoypadSum], a
 	call PO_PollTurn
 	jr c, .error
 	pop bc

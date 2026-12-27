@@ -3,8 +3,8 @@
 DEF PO_REFRESH_FRAMES EQU 60
 DEF PO_INVITE_SECONDS EQU 30
 
-; Returns nz with two participant IDs, z to leave, carry on disconnect.
-PO_FindPartner:
+; Returns nz with two participant IDs, z to go back, carry on disconnect.
+PO_FindByRoster:
 .roster
 	call PO_BrowseTrainers
 	jr c, .signal
@@ -145,19 +145,30 @@ PO_BrowseTrainers:
 	jmp z, .refresh
 	ret
 .leave
+	ld a, [wPO_Mode]
+	cp PO_MODE_LEGACY
+	jr nz, .back
 	call PO_ConfirmLeave
 	jmp nz, .refresh
+.back
+	xor a
 	ret
 
 PO_BeginPoll:
+	; VBlank may have sampled a new press just before the menu polls.
+	; Save that edge as well as any taps during the adapter transfer.
 	xor a
 	ldh [hJoypadSum], a
+	call GetJoypad
+	ldh a, [hJoyPressed]
+	ld [wPO_QueuedInput], a
 	ret
 
 PO_EndPoll:
-; Preserve brief taps that happened during a serial transaction.
+	ld hl, wPO_QueuedInput
 	ldh a, [hJoypadSum]
-	ld [wPO_QueuedInput], a
+	or [hl]
+	ld [hl], a
 	ld a, PO_REFRESH_FRAMES
 	ld [wPO_RequestTimer], a
 	ret
@@ -353,12 +364,14 @@ PO_WaitForReply:
 	ld a, PO_INVITE_SECONDS
 	ld [wPO_WaitSeconds], a
 	call PO_DrawWaiting
+PO_WaitForPartner:
+	; wPO_SelectedID is zero until a Link Code search finds a partner.
 	ldh a, [hVBlankCounter]
 	ld [wPO_InviteFrame], a
 .loop
 	call PO_LobbyInput
 	bit B_PAD_B, a
-	jr nz, PO_Reject
+	jr nz, .cancel
 	; Count time spent redrawing and polling the adapter as well.
 	ld hl, wPO_InviteFrame
 	ldh a, [hVBlankCounter]
@@ -377,12 +390,22 @@ PO_WaitForReply:
 	call PO_DrawCountdown
 	jr .loop
 .timeout
+	ld a, [wPO_SelectedID]
+	and a
+	jr z, .no_match
 	call PO_Reject
 	ret c
 	call PO_ShowTimeout
 	xor a
 	ret
-
+.no_match
+	call PO_ShowNoMatch
+	xor a
+	ret
+.cancel
+	ld a, [wPO_SelectedID]
+	and a
+	ret z ; MENU cancels an unmatched search, even if a pair just formed
 PO_Reject:
 	ld b, PO_REPLY_REJECT
 	call PO_SetReply
@@ -392,8 +415,15 @@ PO_Reject:
 
 PO_PollReply:
 	call PO_BeginPoll
+	ld a, [wPO_SelectedID]
+	and a
+	jr z, .search
 	ld b, PO_REPLY_WAIT
 	call PO_SetReply
+	jr .done
+.search
+	call PO_FindCodePartner
+.done
 	ret c
 	push af ; z while waiting, nz while in a room
 	call PO_EndPoll

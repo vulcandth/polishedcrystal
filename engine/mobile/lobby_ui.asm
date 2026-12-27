@@ -36,19 +36,24 @@ PO_Present:
 	jmp SafeCopyTilemapAtOnce
 
 PO_DrawFrame:
+	ld de, .Title
+	jr PO_DrawTitledFrame
+.Title:
+	db "Polished Online@"
+
+PO_DrawTitledFrame:
 	; Use the same 18-column message area and user-selected frame
 	; as the overworld. All mobile menus fit above it.
+	push de
 	call PO_DrawBackdrop
 	hlcoord 1, 0
 	lb bc, 2, 2
 	ld a, PO_TILE_SIGNAL
 	call PO_PlaceTiles
 	hlcoord 4, 1
-	ld de, .Title
+	pop de
 	rst PlaceString
 	jmp SpeechTextbox
-.Title:
-	db "Polished Online@"
 
 PO_DrawBackdrop:
 	xor a
@@ -172,7 +177,7 @@ PO_LabelRow:
 	ret
 
 PO_DrawRoster:
-	call PO_DrawFrame
+	call PO_DrawRosterFrame
 	ld a, [wPO_PeerCount]
 	and a
 	jmp z, .empty
@@ -257,7 +262,12 @@ PO_DrawRoster:
 	ld de, wPlayerID
 	call PO_PlaceID
 	hlcoord 1, 16
+	ld a, [wPO_Mode]
+	cp PO_MODE_LEGACY
 	ld de, .Controls
+	jr nz, .controls
+	ld de, .LegacyControls
+.controls
 	rst PlaceString
 	jmp PO_Present
 .page_digit
@@ -271,7 +281,15 @@ PO_DrawRoster:
 	ld de, wPlayerName
 	ld bc, wPlayerID
 	call .phone_card
+	ld a, [wPO_Mode]
+	cp PO_MODE_LEGACY
+	ld de, .LegacyAlone
+	jr z, .alone
+	cp PO_MODE_ROOM
+	ld de, .RoomAlone
+	jr z, .alone
 	ld de, .Alone
+.alone
 	jmp PO_Message
 .phone_card
 	push bc
@@ -291,8 +309,14 @@ PO_DrawRoster:
 .You:
 	db "You:@"
 .Controls:
-	db "A:Invite   B:Leave@"
+	db "A:Invite    B:Back@"
 .Alone:
+	db "No other Trainers.<NEXT>A:Refresh   B:Back@"
+.RoomAlone:
+	db "Share this code!<NEXT>A:Refresh   B:Back@"
+.LegacyControls:
+	db "A:Invite   B:Leave@"
+.LegacyAlone:
 	db "No other Trainers.<NEXT>A:Refresh  B:Leave@"
 
 PO_DrawPhone:
@@ -319,12 +343,26 @@ PO_DrawTarget:
 	jmp PO_TrainerRow
 
 PO_DrawActivities:
+	ld a, [wPO_Mode]
+	cp PO_MODE_LINK
+	jr nz, .target
+	call PO_DrawPlayer
+	jr .options
+.target
 	call PO_DrawTarget
+.options
 	ld de, .Battle
 	ld bc, .Trade
 	call PO_Options
+	ld a, [wPO_Mode]
+	cp PO_MODE_LINK
+	ld de, .Code
+	jr z, .prompt
 	ld de, .Question
+.prompt
 	jmp PO_MenuPrompt
+.Code:
+	db "Pick an activity<NEXT>for the Link Code.@"
 .Battle:
 	db "Battle@"
 .Trade:
@@ -337,6 +375,9 @@ PO_DrawInvite:
 	ld de, .Accept
 	ld bc, .Decline
 	call PO_Options
+	ld a, [wPO_Mode]
+	cp PO_MODE_LINK
+	jr z, .match
 	hlcoord 1, 14
 	ld de, wPO_TargetName
 	call PO_PlaceName
@@ -351,6 +392,18 @@ PO_DrawInvite:
 	hlcoord 1, 16
 	rst PlaceString
 	jmp PO_DrawSelection
+.match
+	ld a, [wPO_Activity]
+	cp PO_CMD_TRADEUSER
+	ld de, .MatchTrade
+	jr z, .confirm
+	ld de, .MatchBattle
+.confirm
+	jmp PO_MenuPrompt
+.MatchTrade:
+	db "Partner found!<NEXT>Begin a trade?@"
+.MatchBattle:
+	db "Partner found!<NEXT>Begin a battle?@"
 .Accept:
 	db "Accept@"
 .Decline:
@@ -362,14 +415,31 @@ PO_DrawInvite:
 .Battle:
 	db "to battle you!@"
 
-PO_DrawLeave:
+PO_DrawPlayer:
 	call PO_DrawCard
 	hlcoord 3, 5
 	ld de, wPlayerName
 	call PO_PlaceName
 	hlcoord 12, 5
 	ld de, wPlayerID
-	call PO_PrintID
+	jmp PO_PrintID
+
+PO_DrawPublicOnly:
+	call PO_DrawPlayer
+	ld de, .Join
+	ld bc, .Leave
+	call PO_Options
+	ld de, .Prompt
+	jr PO_MenuPrompt
+.Join:
+	db "Join@"
+.Leave:
+	db "Leave@"
+.Prompt:
+	db "Public lobby only.<NEXT>Join anyway?@"
+
+PO_DrawLeave:
+	call PO_DrawPlayer
 	ld de, .Stay
 	ld bc, .Leave
 	call PO_Options
@@ -414,19 +484,22 @@ PO_DrawSelection:
 
 PO_DrawWaiting:
 	call PO_DrawTarget
+	ld de, .Waiting
+	jr PO_DrawTimer
+.Waiting:
+	db "Waiting for a<NEXT>reply…    B:Cancel@"
+
+PO_DrawTimer:
+	call PO_PrintMessage
 	hlcoord 2, 8
 	lb bc, 1, 14
 	call PO_MenuBox
 	hlcoord 3, 9
 	ld de, .Time
 	rst PlaceString
-	ld de, .Waiting
-	call PO_PrintMessage
 	jr PO_DrawCountdown
 .Time:
 	db "Time left   s@"
-.Waiting:
-	db "Waiting for a<NEXT>reply…    B:Cancel@"
 
 PO_DrawCountdown:
 	hlcoord 13, 9
