@@ -37,7 +37,7 @@ DEF MOBILE_ERROR_CHECKSUM                   EQU $71
 ; RECV is sent by the GameBoy, SEND by the Adapter
 DEF MOBILE_RECV_BYTE                        EQU $4b
 DEF MOBILE_SEND_BYTE                        EQU $d2
-DEF MOBILE_MAX_PACKET_SIZE                  EQU $fe
+DEF MOBILE_MAX_PACKET_SIZE                  EQU $ff ; connection ID and up to 254 TCP bytes
 DEF MOBILE_CONFIGURATION_SIZE               EQU $c0
 
 ; Mobile rTMA setting.
@@ -63,3 +63,13 @@ DEF MOBILE_CONFIG_IS_REGISTERED EQU $81
 ; wMobileLightsFlags
 	const_def
 	const MOBILE_LIGHTS_CYCLE_DOWN_F ; 0
+
+; LISTUSERS has a one-byte payload size (command + count + records).
+DEF PO_USER_SIZE EQU 3 + NAME_LENGTH
+DEF PO_MAX_USERS EQU ($ff - 2) / PO_USER_SIZE
+DEF PO_PAGE_SIZE EQU 4
+
+; SETINFO advances the peer's profile version once per acknowledged chunk.
+DEF PO_PROFILE_CHUNKS EQU 4
+; The upper nybble of BATTLETURN counts consumed random bytes.
+DEF PO_RNG_LENGTH EQU $f

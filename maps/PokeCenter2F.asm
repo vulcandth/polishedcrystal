@@ -70,11 +70,9 @@ PokeCenter2FLeaveColosseumScene:
 	end
 
 LinkReceptionistScript_Mobile:
-if !DEF(DEBUG)
-;	checkevent EVENT_GAVE_MYSTERY_EGG_TO_ELM
-;	iffalse Script_MobileSystemClosed
-endc
 	opentext
+	readvar VAR_PARTYCOUNT
+	iffalsefwd .NoParty
 	writetext Text_MobileReceptionistIntro
 	yesorno
 	iffalsefwd .Cancel
@@ -93,6 +91,10 @@ endc
 	ifequalfwd $2, .ConnectionLost
 	ifequalfwd $3, .ISPLoginFailure
 	end
+
+.NoParty:
+	writetext Text_MobileNeedPokemon
+	sjumpfwd .Cancel
 
 .AdapterNotConnected:
 	writetext Text_AdapterNotConnected
@@ -130,19 +132,10 @@ PCMA_ConnectAndListPlayers:
 	ldh [hScriptVar], a
 	ret
 
-Script_MobileSystemClosed:
-	faceplayer
-	opentext
-	writetext Text_MobileSystemClosed
-	waitbutton
-	closetext
-	end
-
-Text_MobileSystemClosed:
-	text "I'm sorry--the"
-	line "Mobile System is"
-	cont "being adjusted."
-	done
+Text_MobileNeedPokemon:
+	text "You'll need a"
+	line "#mon first."
+	prompt
 
 PokeCenter2FLinkRecordSign:
 	reanchormap
@@ -376,10 +369,8 @@ Text_AdapterNotConnected:
 	text "The Mobile Adapter"
 	line "isn't connected."
 
-	para "Please refer to"
-	line "the manual for"
-	cont "this game for how"
-	cont "to connect."
+	para "Check your adapter"
+	line "and try again."
 	prompt
 
 Text_ConnectionLost:

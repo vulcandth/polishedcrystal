@@ -625,7 +625,22 @@ Link_WaitBGMap:
 
 InitTradeMenuDisplay:
 	call ClearScreen
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jr nz, .cable
+	farcall LoadMobileTradePalettes
+	farcall LoadMobileTradeScreenGFX
+	xor a
+	ld [wMobileLightsStep], a
+	ld [wMobileLightsFlags], a
+	ld [wMobileLightsTimer], a
+	ld [wPO_QueuedInput], a
+	ldh a, [hVBlankCounter]
+	ld [wPO_TradePollFrame], a
+	jr .ready
+.cable
 	call LoadTradeScreenGFX
+.ready
 	call InitTradeSpeciesList
 	xor a
 	ld hl, wOtherPlayerLinkMode
@@ -755,6 +770,7 @@ LinkTrade_OTPartyMenu:
 
 LinkTradeOTPartymonMenuLoop:
 	call LinkTradeMenu
+	ret c
 	ld a, d
 	and a
 	jmp z, LinkTradePartiesMenuMasterLoop
@@ -846,6 +862,7 @@ LinkTrade_PlayerPartyMenu:
 
 LinkTradePartymonMenuLoop:
 	call LinkTradeMenu
+	ret c
 	ld a, d
 	and a
 	jr z, LinkTradePartiesMenuMasterLoop
@@ -894,6 +911,38 @@ LinkTradePartiesMenuMasterLoop:
 	jr z, LinkTradePartymonMenuLoop ; PARTYMON
 	jmp LinkTradeOTPartymonMenuLoop  ; OTPARTYMON
 
+CheckMobileTradeRoom:
+	; Poll while browsing either party or the Cancel row.
+	ld a, [wLinkMode]
+	xor LINK_MOBILE_TRADE
+	ret nz
+	; This menu can check the joypad many times per frame.
+	ld hl, wPO_TradePollFrame
+	ldh a, [hVBlankCounter]
+	sub [hl]
+	cp PO_REFRESH_FRAMES
+	jr nc, .poll
+	and a
+	ret
+.poll
+	farjp PO_TradeIdle
+
+TradeJoypad:
+	call JoyTextDelay
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	ret nz
+	; Keep taps made during the last adapter transfer.
+	ld hl, wPO_QueuedInput
+	ldh a, [hJoyPressed]
+	or [hl]
+	ldh [hJoyPressed], a
+	ldh a, [hJoyLast]
+	or [hl]
+	ldh [hJoyLast], a
+	ld [hl], 0
+	ret
+
 LinkTradeMenu:
 	ld hl, w2DMenuFlags2
 	res 7, [hl]
@@ -902,6 +951,14 @@ LinkTradeMenu:
 	call .loop
 	pop af
 	ldh [hBGMapMode], a
+	ld a, [wLinkMode]
+	xor LINK_MOBILE_TRADE
+	jr nz, .GetJoypad
+	ld a, [wPO_LinkError]
+	and a
+	scf
+	ret nz
+	and a
 .GetJoypad:
 	push bc
 	push af
@@ -950,11 +1007,14 @@ LinkTradeMenu:
 
 .loop2
 	call RTC
+	call CheckMobileTradeRoom
+	jr c, .closed
 	call .TryAnims
 	ret c
 	ld a, [w2DMenuFlags1]
 	bit 7, a
 	jr z, .loop2
+.closed
 	and a
 	ret
 
@@ -1041,7 +1101,7 @@ LinkTradeMenu:
 	farcall PlaySpriteAnimationsAndDelayFrame
 .skip_anims
 	farcall DoNextStepForMobileTradeLights
-	call JoyTextDelay
+	call TradeJoypad
 	call .GetJoypad
 	and a
 	ret z
@@ -1140,12 +1200,20 @@ LinkTrade_TradeSummaryMenu:
 	dec a
 	ld [wCurTradePartyMon], a
 	ld [wPlayerLinkAction], a
-	call PlaceWaitingTextAndSyncAndExchangeNybble
+	call .offer
+	ret c
 	ld a, [wOtherPlayerLinkMode]
 	cp $f
 	jmp z, InitTradeMenuDisplay
+	ld hl, wOTPartyCount
+	cp [hl]
+	jr c, .valid_slot
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jmp nz, InitTradeMenuDisplay
+	farjp PO_TradeBadInfo
+.valid_slot
 	ld [wCurOTTradePartyMon], a
-	ld a, [wOtherPlayerLinkMode]
 	hlcoord 6, 9
 	ld bc, SCREEN_WIDTH
 	rst AddNTimes
@@ -1203,9 +1271,22 @@ LinkTrade_TradeSummaryMenu:
 	ld a, $1
 	ld [wPlayerLinkAction], a
 	call PlaceWaitingTextAndSyncAndExchangeNybble
+	ret c
 	ld c, 100
 	call DelayFrames
 	jmp InitTradeMenuDisplay
+
+.offer
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jmp nz, PlaceWaitingTextAndSyncAndExchangeNybble
+	ld hl, wPO_TradeOffering
+	ld [hl], TRUE
+	push hl
+	call PlaceWaitingTextAndSyncAndExchangeNybble
+	pop hl
+	ld [hl], FALSE ; preserve carry on disconnect
+	ret
 
 .Text_CantTradeLastMon:
 	; If you trade that #MON, you won't be able to battle.
@@ -1281,7 +1362,9 @@ LinkTradePartymonMenuCheckCancel:
 	ld a, '▶'
 	ldcoord_a 9, 17
 .loop2
-	call JoyTextDelay
+	call CheckMobileTradeRoom
+	ret c
+	call TradeJoypad
 	ldh a, [hJoyLast]
 	and a
 	jr z, .loop2
@@ -1305,6 +1388,13 @@ LinkTradePartymonMenuCheckCancel:
 .a_button
 	ld a, '▷'
 	ldcoord_a 9, 17
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jr nz, .cable
+	; Cancel closes a mobile room even if the peer is still browsing.
+	farcall PO_CloseTrade
+	jr ExitLinkCommunications
+.cable
 	ld a, $f
 	ld [wPlayerLinkAction], a
 	call PlaceWaitingTextAndSyncAndExchangeNybble
@@ -1318,9 +1408,9 @@ ExitLinkCommunications:
 	ld a, CGB_PLAIN
 	call GetCGBLayout
 	call ApplyAttrAndTilemapInVBlank
-	ldh a, [hMobile]
-	and a
-	ret nz
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	ret z
 	xor a
 	ldh [rSB], a
 	ldh [hSerialSend], a
@@ -1428,15 +1518,17 @@ LinkTrade:
 	ld de, String_TooBadTheTradeWasCanceled
 	rst PlaceString
 	call PlaceWaitingTextAndSyncAndExchangeNybble
+	ret c
 	jr .finish_cancel
 
 .try_trade
 	ld a, $2
 	ld [wPlayerLinkAction], a
 	call PlaceWaitingTextAndSyncAndExchangeNybble
+	ret c
 	ld a, [wOtherPlayerLinkMode]
-	dec a
-	jr nz, .do_trade
+	cp 2 ; both players must choose Trade
+	jr z, .do_trade
 	hlcoord 0, 12
 	lb bc, 4, 18
 	call LinkTextbox
@@ -1449,48 +1541,32 @@ LinkTrade:
 	jmp InitTradeMenuDisplay
 
 .do_trade
-	ld hl, sPartyMail
-	ld a, [wCurTradePartyMon]
-	ld bc, MAIL_STRUCT_LENGTH
-	rst AddNTimes
+	; Replace just the outgoing slot. RemoveMonFromParty shifts it to
+	; the end with SwapPartyMons, which also moves its mail. Shifting
+	; sPartyMail here as well would detach letters from their holders.
 	ld a, BANK(sPartyMail)
 	call GetSRAMBank
-	ld d, h
-	ld e, l
-	ld bc, MAIL_STRUCT_LENGTH
-	add hl, bc
-	ld a, [wCurTradePartyMon]
-	ld c, a
-.copy_mail
-	inc c
-	ld a, c
-	cp $6
-	jr z, .copy_player_data
-	push bc
-	ld bc, MAIL_STRUCT_LENGTH
-	rst CopyBytes
-	pop bc
-	jr .copy_mail
-
-.copy_player_data
 	ld hl, sPartyMail
-	ld a, [wPartyCount]
-	dec a
+	ld a, [wCurTradePartyMon]
 	ld bc, MAIL_STRUCT_LENGTH
 	rst AddNTimes
 	push hl
-	ldh a, [hMobile]
-	and a
-	ld hl, wLinkPlayerMail
-	jr z, .not_mobile
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	ld hl, wLinkReceivedMail
+	jr nz, .copy_mail_slot
 	ld hl, wMobileLinkReceivedMail
-.not_mobile
+.copy_mail_slot
 	ld a, [wCurOTTradePartyMon]
 	ld bc, MAIL_STRUCT_LENGTH
 	rst AddNTimes
 	pop de
 	ld bc, MAIL_STRUCT_LENGTH
-	rst CopyBytes
+	; Cable mail is in WRAM0. The mobile mailbox is kept in bank 2
+	; so viewing either summary cannot overwrite it.
+	assert BANK(wLinkReceivedMail) == 0
+	ld a, BANK(wMobileLinkReceivedMail)
+	call FarCopyWRAM
 	call CloseSRAM
 
 ; Buffer player data
@@ -1630,9 +1706,9 @@ LinkTrade:
 	call LoadFontsBattleExtra
 	ld a, CGB_PLAIN
 	call GetCGBLayout
-	ldh a, [hMobile]
-	and a
-	jr z, .not_mobile_2
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jr nz, .not_mobile_2
 	farcall MobileTradeAnimation
 	jr .done_animation
 .not_mobile_2
@@ -1694,6 +1770,7 @@ LinkTrade:
 	push bc
 	call Serial_PlaceWaitingTextAndSyncAndExchangeNybble
 	pop bc
+	ret c
 	ld a, b
 	and a
 	jr z, .save
@@ -1715,58 +1792,12 @@ LinkTrade:
 	vc_hook Trade_save_game_end
 	ld c, 50
 	call DelayFrames
-	ldh a, [hMobile]
-	and a
-	jmp z, Gen2ToGen2LinkComms
-; Mobile
-	ld a, PO_CMD_SETINFO
-	farcall PO_ServerCommand
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jmp nz, Gen2ToGen2LinkComms
+	farcall PO_RefreshTradeParties
 	ret c
-	ld a, [wPO_BattlePlayer1ID]
-	ld b, a
-	ld a, [wPO_BattlePlayer2ID]
-	ld c, a
-	ld a, [wPO_UserID]
-	cp b
-	jr nz, .got_other_player
-	ld b, c
-.got_other_player
-	ld hl, wPO_LastGetInfoVersion
-.wait_for_update
-	; We wait until the other player's version is 4 versions higher
-	; than the last time we received their info.
-	ld a, PO_CMD_GETINFO_VER
-	push bc
-	push hl
-	farcall PO_ServerCommand
-	pop hl
-	pop bc
-	ret c
-	sub 4 ; versions
-	cp [hl]
-	jr nz, .wait_for_update
-
-	ld a, PO_CMD_GETINFO
-	farcall PO_ServerCommand
-	ret c
-	call ClearScreen
-	farcall LoadMobileTradePalettes
-	farcall LoadMobileTradeScreenGFX
-	call InitTradeSpeciesList
-	xor a
-	ld hl, wOtherPlayerLinkMode
-	ld [hli], a
-	ld [hli], a
-	ld [hli], a
-	ld [hl], a
-	ld [wMobileLightsStep], a
-	ld [wMobileLightsFlags], a
-	ld a, 1
-	ld [wMenuCursorY], a
-	inc a
-	ld [wPlayerLinkAction], a
-	jmp LinkTrade_PlayerPartyMenu
-
+	jmp InitTradeMenuDisplay
 
 .TradeCancel:
 	text "Trade"
@@ -1864,21 +1895,26 @@ PlaceWaitingTextAndSyncAndExchangeNybble:
 	call ApplyAttrAndTilemapInVBlank
 	ld c, 50
 	call DelayFrames
-	ldh a, [hMobile]
-	and a
-	jr nz, .Mobile
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jr z, .mobile
 	call Serial_SyncAndExchangeNybble
-.Done
+	and a
+	jr .done
+.mobile
+	farcall PO_ExchangeTurn
+	ld a, [wOtherPlayerLinkAction]
+	ld [wOtherPlayerLinkMode], a
+.done
+	push af
 	call ExitMenu
-	jmp ApplyAttrAndTilemapInVBlank
+	call ApplyAttrAndTilemapInVBlank
+	pop af
+	ret
 
 .Waiting:
 	text "Waiting…!"
 	done
-
-.Mobile
-	call MobileTradeLinkTransfer
-	jr .Done
 
 LoadTradeScreenGFX:
 	ld hl, TradeScreenGFX
@@ -2641,29 +2677,6 @@ InitLinkTradePalMap:
 	jr nz, .row
 	ret
 
-MobileTradeLinkTransfer:
-; Returns z if not on mobile, c if disconnected
-	ldh a, [hMobile]
-	and a
-	ret z
-	ld a, [wPlayerLinkAction]
-	and $f
-	jr .firstloop
-
-.loop
-	ld c, 60
-	call DelayFrames
-.firstloop
-	ld a, PO_CMD_TRADETURN
-	farcall PO_ServerCommand
-	ret c
-;	jr z, .loop
-	ld a, [wOtherPlayerLinkAction]
-	cp -1
-	jr z, .loop
-	ld [wOtherPlayerLinkMode], a
-	ret
-
 ; hl = send data
 ; de = receive data
 ; bc = length of data
@@ -2853,15 +2866,19 @@ Serial_ExchangeSyncBytes::
 Serial_PlaceWaitingTextAndSyncAndExchangeNybble::
 	call LoadTileMapToTempTileMap
 	call PlaceWaitingText
-	ldh a, [hMobile]
-	and a
-	jr nz, .Mobile
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_TRADE
+	jr z, .mobile
 	call Serial_SyncAndExchangeNybble
-	jmp SafeLoadTempTileMapToTileMap
-
-.Mobile
-	call MobileTradeLinkTransfer
-	jmp SafeLoadTempTileMapToTileMap
+	and a
+	jr .done
+.mobile
+	farcall PO_CheckTrade
+.done
+	push af
+	call SafeLoadTempTileMapToTileMap
+	pop af
+	ret
 
 PlaceWaitingText::
 	hlcoord 4, 10

@@ -3,8 +3,13 @@ DNSQuery::
 	ld a, MOBILE_COMMAND_DNS_QUERY
 	call SendMobileString
 	farcall AwaitMobileResponse
-	call CheckMobileError
-	ret z
+	jr c, MobileConnectionFailed
+	ld a, [wMobilePacketCommand]
+	cp MOBILE_COMMAND_DNS_QUERY ^ $80
+	jr nz, MobileConnectionFailed
+	ld a, [wMobilePacketSize]
+	cp 4
+	jr nz, MobileConnectionFailed
 	ld hl, wMobilePacketContent
 	ld de, wMobileDNSResponse
 	ld bc, 4
@@ -33,9 +38,15 @@ ConnectToIP::
 	ld b, 6
 	ld a, MOBILE_COMMAND_OPEN_TCP_CONNECTION
 	farcall SendAndWait
-	; fallthrough
-CheckMobileError:
-	ld a, [wMobilePacketCommand]
-	xor $80
-	cp MOBILE_ERROR_COMMAND
+	jr c, MobileConnectionFailed
+	ld a, [wMobilePacketSize]
+	dec a
+	jr nz, MobileConnectionFailed
+	ld a, [wMobilePacketContent]
+	ld [wMobileConnectionID], a
+	or 1
+	ret
+
+MobileConnectionFailed:
+	xor a
 	ret

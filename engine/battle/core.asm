@@ -37,14 +37,8 @@ DoBattle:
 .not_linked
 	ld a, [wBattleMode]
 	dec a
-	jr z, .wild
-	ld a, 1
-	ld [wEnemySwitchTarget], a
-	call SlideEnemyPicOut
-	call SetEnemyTurn
-	call SendInUserPkmn
+	call nz, .send_enemy_lead
 
-.wild
 	; Wild mons bypass NewEnemyMonStatus, so set
 	; their ability here too.
 	call ResetEnemyAbility
@@ -88,18 +82,28 @@ DoBattle:
 	jr z, .not_linked_2
 	ldh a, [hSerialConnectionStatus]
 	cp USING_INTERNAL_CLOCK
-	jr nz, .not_linked_2
-	ld a, 1
-	ld [wEnemySwitchTarget], a
-	call SlideEnemyPicOut
-	call SetEnemyTurn
-	call SendInUserPkmn
+	call z, .send_enemy_lead
 .not_linked_2
 	call AutomaticBattleWeather
 	call SpikesDamageBoth ; for Air Balloon
 	call CustomTrainerActions
 	call RunBothEntryAbilities
 	jr BattleTurn
+
+.send_enemy_lead
+	; Mobile parties can have a fainted lead. Use the same first fit
+	; slot that the other console selected, regardless of clock order.
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_BATTLE
+	ld a, 1
+	jr nz, .send
+	ld a, [wBattleAction]
+	sub BATTLEACTION_SWITCH1 - 1
+.send
+	ld [wEnemySwitchTarget], a
+	call SlideEnemyPicOut
+	call SetEnemyTurn
+	jmp SendInUserPkmn
 
 WildFled_EnemyFled_LinkBattleCanceled:
 	call SafeLoadTempTileMapToTileMap
@@ -139,6 +143,11 @@ WildFled_EnemyFled_LinkBattleCanceled:
 
 BattleTurn:
 .loop
+	; A mobile link can fail during an entry ability or a speed tie,
+	; before the first menu is drawn.
+	ld a, [wBattleEnded]
+	and a
+	ret nz
 	ld hl, wTotalBattleTurns
 	inc [hl]
 	jr nz, .done_turn_increment
@@ -309,6 +318,10 @@ HandleBerserkGene:
 	jmp SwitchTurn
 
 CheckOpponentForfeit:
+	ld a, [wBattleEnded]
+	and a
+	scf
+	ret nz
 	ld a, [wLinkMode]
 	and a
 	jr z, .not_linked
@@ -1065,6 +1078,12 @@ GetEnemySwitchTarget:
 	; we've already performed LinkBattleSendReceiveAction
 	ld a, [wBattleAction]
 	sub BATTLEACTION_SWITCH1 - 1 ; -1 to get the switch offset
+	cp PARTY_LENGTH + 1
+	jr c, .done
+	; A dropped link is not a party slot. Don't index past the party
+	; while unwinding a forced switch.
+	ld a, [wCurOTMon]
+	inc a
 	jr .done
 .ai_switch
 	farcall GetSwitchScores
@@ -5930,7 +5949,6 @@ LinkBattleSendReceiveAction:
 BattleDoSendLink:
 	ld [wLinkBattleSentAction], a
 	call MobileBattleLinkTransfer
-	ret c
 	ret nz
 	vc_hook Wireless_start_exchange
 	farcall PlaceWaitingText
@@ -5998,28 +6016,38 @@ LinkBattle_StageForSend:
 	jr .use_move
 
 MobileBattleLinkTransfer:
-; Returns z if not on mobile, c if disconnected
-	ldh a, [hMobile]
+; Only the cable path returns z. A failed adapter must never switch to
+; the cable exchange loop, even if the serial ISR has cleared hMobile.
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_BATTLE
+	jr z, .mobile
+	xor a
+	ret
+.mobile
+	ld a, [wPO_LinkError]
 	and a
-	ret z
+	jr nz, .failed
 	ld a, [wLinkBattleSentAction]
 	and $f
 	cp BATTLEACTION_NEWRANDOM
-	jr z, .firstloop
+	jr z, .exchange
 	ld hl, BattleText_WaitingForOpponent
 	call StdBattleTextbox
-	jr .firstloop
-
-.loop
-	ld c, 60
-	call DelayFrames
-.firstloop
-	ld a, PO_CMD_BATTLETURN
-	farcall PO_ServerCommand
-	ret c
-	jr z, .loop
+.exchange
+	farcall PO_ExchangeTurn
+	jr c, .failed
 	ld a, [wOtherPlayerLinkAction]
 	ld [wBattleAction], a
+	or 1
+	ret
+.failed
+	ld a, DRAW
+	ld [wBattleResult], a
+	ld a, 1
+	ld [wBattleEnded], a
+	ld a, BATTLEACTION_FORFEIT
+	ld [wBattleAction], a
+	ld [wOtherPlayerLinkAction], a
 	or 1
 	ret
 
@@ -6455,20 +6483,24 @@ _BattleRandom::
 	and a
 	jmp z, Random
 
-	ldh a, [hMobile]
-	and a
-	jr z, .link_rng
+	cp LINK_MOBILE_BATTLE
+	jr nz, .link_rng
 
 	; Uses random numbers provided by the server
 	push hl
 	push de
 	push bc
 .got_newrng
+	; Avoid requesting the same stream forever on a lost connection.
+	; Finish the current calculation locally while the battle exits.
+	ld a, [wPO_LinkError]
+	and a
+	jr nz, .interrupted
 	ld a, [wPO_RNGPointer]
+	cp PO_RNG_LENGTH
+	jr nc, .request_new_numbers
 	ld c, a
 	inc a
-	and $f
-	jr z, .request_new_numbers
 	ld [wPO_RNGPointer], a
 	ld b, 0
 	ld hl, wPO_RNGStream
@@ -6480,6 +6512,11 @@ _BattleRandom::
 	ld a, BATTLEACTION_NEWRANDOM
 	call LinkBattleSendRaw
 	jr .got_newrng
+.interrupted
+	pop bc
+	pop de
+	pop hl
+	jmp Random
 
 .link_rng
 	; The PRNG operates in streams of 10 values.
@@ -8056,7 +8093,11 @@ BattleIntro:
 	jr z, .skip_music ; assume that the music is already playing
 	farcall PlayBattleMusic
 .skip_music
+	ld a, [wLinkMode]
+	cp LINK_MOBILE_BATTLE
+	jr z, .shown
 	farcall ShowLinkBattleParticipants
+.shown
 	farcall FindFirstAliveMonAndStartBattle
 	call DisableSpriteUpdates
 	farcall ClearBattleRAM
@@ -8249,10 +8290,27 @@ ExitBattle:
 	ld a, [wLinkMode]
 	and a
 	jr z, .not_linked
+	cp LINK_MOBILE_BATTLE
+	jr z, .online
 	call ShowLinkBattleParticipantsAfterEnd
 	ld c, 150
 	call DelayFrames
 	jr ShowLinkBattleResult
+
+.online
+	; A network interruption is not a match result. Only a completed
+	; battle belongs in the record and on the lobby results screen.
+	ld a, [wPO_LinkError]
+	and a
+	ret nz
+	ld a, [wBattleResult]
+	and $f
+	inc a
+	ld [wPO_BattleResult], a
+	ld a, BANK(sLinkBattleStats)
+	call GetSRAMBank
+	call AddLastBattleToLinkRecord
+	jmp CloseSRAM
 
 .not_linked
 	ld a, [wBattleResult]

@@ -1936,6 +1936,10 @@ SECTION "Mobile Adapter Config", WRAMX
 
 wMobileConfig:: ds MOBILE_CONFIGURATION_SIZE
 
+; The incoming party mail must survive both players' summary screens.
+wMobileLinkReceivedMail:: ds MAIL_STRUCT_LENGTH * PARTY_LENGTH
+wMobileLinkReceivedMailEnd::
+
 
 SECTION "Scratch RAM", WRAMX, ALIGN[12]
 

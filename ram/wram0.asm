@@ -815,12 +815,7 @@ wMobileMapBlocks::
 wMobileMapBlocksEnd::
 	ds 439 - (wMobileMapBlocksEnd - wMobileMapBlocks)
 
-; mobile mail data
-wMobileLinkReceivedMail:: ds MAIL_STRUCT_LENGTH * PARTY_LENGTH
-wMobileLinkReceivedMailEnd:: db
-
-	ds 41 ; padding
-
+; The party summary can reuse these buffers while no request is active.
 wMobilePacket::
 wMobilePacketCommand:: db
 wMobilePacketSize:: db
@@ -828,15 +823,9 @@ wMobilePacketContent:: ds MOBILE_MAX_PACKET_SIZE
 wMobilePacketChecksum:: dw
 wMobilePacketDevice:: db
 wMobilePacketResult:: db
-wMobilePacketProgress:: db ; overall packet progress
-wMobilePendingData:: db ; packet offset (TODO: handle 245-254B of content)
-wMobileConnectionID:: db
-
-wMobileSessionEnabled:: db ; used to check if we're connected to a MA
+wMobilePacketProgress:: db ; offset within the payload
+wMobilePendingData:: db ; header / trailer offset
 wMobileDNSResponse:: ds 4 ; IP returned from DNS query
-
-wMobileCallbackBank:: db
-wMobileCallbackAddr:: dw
 
 wPO_Data::
 wPO_Command:: db
@@ -846,46 +835,63 @@ UNION
 wPO_Content:: ds 254
 wPO_ResponseSize:: db
 NEXTU
-; battle command  rng stream
+; battle turn response
 wPO_BattleCommand:: db
-wPO_RNGStream:: ds 15
+wPO_TurnRNG:: ds PO_RNG_LENGTH
 NEXTU
 ; user table from LISTUSERS
 wPO_UserCount:: db
 wPO_Users::
-wPO_User1::
-wPO_User1ServerID:: db
-wPO_User1PlayerID:: dw
-wPO_User1Name:: ds NAME_LENGTH
-wPO_User2::
-wPO_User2ServerID:: db
-wPO_User2PlayerID:: dw
-wPO_User2Name:: ds NAME_LENGTH
-; these are all the useful labels, but there can be further users
+for n, 1, PO_MAX_USERS + 1
+wPO_User{d:n}::
+wPO_User{d:n}ServerID:: db
+wPO_User{d:n}PlayerID:: dw
+wPO_User{d:n}Name:: ds NAME_LENGTH
+endr
+assert wPO_User2 - wPO_User1 == PO_USER_SIZE
+assert @ - wPO_Content <= 254
 ENDU
 
+; Keep the live session beyond the party summary window and sprite data.
+; The adapter keep-alive runs even while viewing a summary.
+	ds 1300 - 64 - (@ - wMobileMapBlocks)
+wMobileConnectionID:: db
+wMobileSessionEnabled:: db ; countdown to next adapter keep-alive
+
+wPO_Lobby::
+wPO_Cursor:: db ; zero-based index among other trainers
+wPO_PeerCount:: db
+wPO_SelectedID:: db
+wPO_TargetPlayerID:: dw
+wPO_TargetName:: ds PLAYER_NAME_LENGTH
+wPO_Choice:: db
+wPO_Activity:: db ; PO_CMD_BATTLEUSER or PO_CMD_TRADEUSER
+wPO_WaitSeconds:: db
+wPO_InviteFrame:: db
+wPO_QueuedInput:: db
+wPO_LinkError:: db
+wPO_BattleResult:: db ; 0 or one plus WIN/LOSE/DRAW
+wPO_TradePollFrame:: db
+wPO_TradeOffering:: db ; B can withdraw before either player commits
+wPO_LobbyEnd::
 wPO_UserID:: db
 wPO_RequestTimer:: db
 
 ; target user data version from last GETINFO
 wPO_LastGetInfoVersion:: db
 
-; server id for the currently pending invite (if any)
-wPO_PendingInviteServerID:: dw
+wPO_EmptyPolls:: db
 
-; an "is host" isn't enough, in case we're spectating
-wPO_BattlePlayer1ID:: db
-wPO_BattlePlayer2ID:: db
+wPO_HostID:: db ; uses the external clock role
 
 ; RNG provided by server, this is the RNG pointer in case we need to
 ; demand more numbers
 wPO_RNGPointer:: db
+wPO_RNGStream:: ds PO_RNG_LENGTH
 
-; current battle log pointer, useful for spectators
-wPO_BattleLog:: dw
 wPO_End::
 
-assert wPO_End - STARTOF("Misc 1300") == 1300
+assert wPO_End - STARTOF("Misc 1300") <= 1300
 
 
 SECTION UNION "Misc 1300", WRAM0
@@ -978,6 +984,7 @@ assert @ % 16 == 0
 
 wSummaryScreenWindowBuffer:: ds 32 * 10
 wSummaryScreenPPTileBuffer:: ds 3 * TILE_1BPP_SIZE
+assert @ <= wMobileConnectionID, "Summary spills into live Mobile Adapter state"
 
 
 SECTION UNION "Misc 1300", WRAM0
@@ -1011,7 +1018,7 @@ for n, 1, PARTY_LENGTH + 1
 wLinkPlayerPartyMon{d:n}Nickname:: ds MON_NAME_LENGTH
 endr
 wLinkPlayerDataEnd::
-assert wLinkPlayerDataEnd <= wMobileLinkReceivedMail, "wLinkPlayerData spills into Mobile data"
+assert wLinkPlayerDataEnd <= wMobilePacket, "wLinkPlayerData spills into Mobile data"
 
 NEXTU
 ; link patch lists

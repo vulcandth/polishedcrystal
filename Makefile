@@ -91,13 +91,22 @@ rom_obj := \
 crystal_obj    := $(rom_obj:.o=.o)
 crystal_vc_obj := $(rom_obj:.o=_vc.o)
 
+# Only main.asm includes the server address. A distinct object keeps a
+# loopback test build from silently changing the next normal ROM.
+ifeq ($(filter online-local,$(MAKECMDGOALS)),online-local)
+MODIFIERS := $(MODIFIERS)-local
+crystal_obj := $(subst main.o,main_local.o,$(crystal_obj))
+main_local.o: RGBASMFLAGS += -DPO_LOCAL
+endif
+
 .SUFFIXES:
-.PHONY: clean tidy crystal faithful pocket debug monochrome freespace tools bsp huffman vc
+.PHONY: clean tidy crystal faithful pocket debug monochrome freespace tools bsp huffman vc online-local
 .PRECIOUS: %.2bpp %.1bpp
 .SECONDARY:
 .DEFAULT_GOAL: crystal
 
 crystal: $$(ROM_NAME).$$(EXTENSION)
+online-local: crystal
 faithful: crystal
 monochrome: crystal
 noir: crystal
@@ -119,7 +128,7 @@ clean: tidy
 	$(MAKE) clean -C tools/
 
 tidy:
-	$(RM) $(crystal_obj) $(crystal_vc_obj) $(wildcard $(NAME)-*.gbc) $(wildcard $(NAME)-*.pocket) $(wildcard $(NAME)-*.bsp) \
+	$(RM) $(crystal_obj) main_local.o $(crystal_vc_obj) $(wildcard $(NAME)-*.gbc) $(wildcard $(NAME)-*.pocket) $(wildcard $(NAME)-*.bsp) \
 		$(wildcard $(NAME)-*.map) $(wildcard $(NAME)-*.sym) $(wildcard $(NAME)-*.patch) rgbdscheck.o $(wildcard gfx/title/version.2bpp*)
 
 freespace: crystal tools/bankends
@@ -154,7 +163,7 @@ $1: $2 $$(shell tools/scan_includes $2) $(preinclude_deps) | rgbdscheck.o
 endef
 
 ifeq (,$(filter clean tidy tools,$(MAKECMDGOALS)))
-$(foreach obj, $(crystal_obj), $(eval $(call DEP,$(obj),$(obj:.o=.asm))))
+$(foreach obj, $(crystal_obj), $(eval $(call DEP,$(obj),$(subst main_local.asm,main.asm,$(obj:.o=.asm)))))
 $(foreach obj, $(crystal_vc_obj), $(eval $(call VCDEP,$(obj),$(obj:_vc.o=.asm))))
 endif
 

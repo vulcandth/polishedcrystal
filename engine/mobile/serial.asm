@@ -45,6 +45,9 @@ Mobile_Init:
 	call SendMobileString
 	call AwaitMobileResponse
 	ret c
+	ld a, [wMobilePacketCommand]
+	cp MOBILE_COMMAND_BEGIN_SESSION ^ $80
+	jmp nz, MobileError
 
 	ld a, 1
 	ld [wMobileSessionEnabled], a
@@ -62,8 +65,10 @@ MobileReadConfig:
 .Function:
 	xor a
 	call .GetConfigHalf
+	jr c, .use_default
 	ld a, MOBILE_CONFIGURATION_SIZE / 2
 	call .GetConfigHalf
+	jr c, .use_default
 
 	; If this isn't a valid configuration, load a default one instead.
 	ld hl, wMobileConfig + MACFG_REGISTERED
@@ -71,6 +76,7 @@ MobileReadConfig:
 	cp MOBILE_CONFIG_IS_REGISTERED
 	ret z
 
+.use_default
 	ld bc, MOBILE_CONFIGURATION_SIZE
 	ld hl, DefaultMobileConfig
 	ld de, wMobileConfig
@@ -85,8 +91,13 @@ MobileReadConfig:
 	push af
 	ld a, MOBILE_COMMAND_READ_CONFIGURATION_DATA
 	call SendAndWait
-	jr nc, .continue
+	jr c, .failed
+	ld a, [wMobilePacketSize]
+	cp 1 + MOBILE_CONFIGURATION_SIZE / 2
+	jr z, .continue
+.failed
 	pop af
+	scf
 	ret
 
 .continue
@@ -101,6 +112,7 @@ MobileReadConfig:
 	sub e
 	ld d, a
 	rst CopyBytes
+	and a
 	ret
 
 Mobile_ISPLogin::
@@ -121,7 +133,7 @@ Mobile_ISPLogin::
 	ld b, 10
 .wait_for_telephone
 	call MobileLineBusy
-	ret c ; phone disconnected
+	jr c, .failed ; phone disconnected
 	jr z, .telephone_free
 	dec b
 	ret z
@@ -166,17 +178,18 @@ Mobile_ISPLogin::
 	dec d
 	jr nz, .read_isp_phone_number
 .got_phone_number
-	ld a, 16
+	ld a, MOBILE_CONFIG_PHONE_BYTES * 2
 	sub d
 	inc a ; initial padding
 	ld b, a
 
 	ld a, MOBILE_COMMAND_DIAL_TELEPHONE
 	call SendAndWait
-	ret c
+	jr c, .failed
 
 	; Verify that we successfully dialed the number
 	call MobileLineBusy
+	jr c, .failed
 	ret z ; failed to call
 
 	; Log into DION
@@ -206,12 +219,11 @@ Mobile_ISPLogin::
 	ld b, 1 + MOBILE_CONFIG_LOGIN_BYTES + 1 + 8 + 8
 	ld a, MOBILE_COMMAND_ISP_LOGIN
 	call SendAndWait
-	ret c
-
-	; Return z upon login failure
-	ld a, [wMobilePacketCommand]
-	xor $80
-	cp MOBILE_ERROR_COMMAND
+	jr c, .failed
+	or 1
+	ret
+.failed
+	xor a
 	ret
 
 .DION_DefaultPassword:
@@ -245,94 +257,23 @@ ResetChecksum:
 	ret
 
 ExchangeTCPData:
-; Send TCP data for connection a, length b from hl and outputs
-; c bytes of the response in de. Returns c if we got a transfer
-; end response, nc otherwise, with actual length in b. If b is
-; less than the requested byte length, the last packet would have
-; written too much -- it is left unwritten to de and remains stored.
-; as part of the MA packet data.
-; TODO: async alternative?
-	ld [wMobileConnectionID], a
-
-	; Send data
-	push de
-	ld de, wMobilePacketContent
-	ld [de], a
-	inc de
+; Send b bytes from hl once. Subsequent polls send just the socket ID.
+	ld de, wMobilePacketContent + 1
 	push bc
 	ld c, b
 	ld b, 0
 	rst CopyBytes
 	pop bc
-	push bc
 	inc b
-	ld a, MOBILE_COMMAND_TRANSFER_DATA
-	call SendAndWait
+	jr SendTCPPacket
 
-	; Handle response
-	pop bc
-	pop de
-	ret c
-	ld b, 0
-ContinueExchangeTCPData:
-.loop
-	; Check for transfer end
-	ld a, [wMobilePacketCommand]
-	cp MOBILE_COMMAND_TRANSFER_DATA_END ^ $80
-	scf
-	ret z
-
-	ld a, [wMobilePacketSize]
-	dec a
-
-	; Check for overflow or if we reached the requested byte length
-	add b
-	sub b
-	ccf
-	ret nc
-	add b
-	cp c
-	jr z, _GotRequestedTCPLength
-	ret nc
-
-	; We have more to copy
-ForceContinueExchangeTCPData:
-; Continues exchanging TCP data, forcing a copy of last packet even on overflow
-	ld b, a
-_GotRequestedTCPLength:
-	push bc
-	push af
-	ld c, a
-	ld b, 0
-	ld hl, wMobilePacketContent + 1
-	rst CopyBytes
-	pop af
-	pop bc
-	ret z ; got the requested amount of bytes
-_NextTCPSend:
-	push bc
-	push de
+PollTCPData:
 	ld b, 1
+SendTCPPacket:
+	ld a, [wMobileConnectionID]
+	ld [wMobilePacketContent], a
 	ld a, MOBILE_COMMAND_TRANSFER_DATA
-	call SendAndWait
-	pop de
-	pop bc
-	ret c
-	jr ContinueExchangeTCPData
-
-SetTCPCallback:
-; Sets callback function to signal upon async TCP handling to a:hl.
-	ld [wMobileCallbackBank], a
-	ld a, l
-	ld [wMobileCallbackAddr], a
-	ld a, h
-	ld [wMobileCallbackAddr + 1], a
-	ret
-
-AsyncTCP:: ; no-optimize Stub function (reserved for asynchronous transfers)
-; Send TCP data for connection b, length c from hl. If a is zero, return after
-; staging data for sending
-	ret
+	jr SendAndWait
 
 SendMobileString::
 ; Sends ASCII string in hl up to but not including null terminator as a packet,
@@ -405,6 +346,7 @@ PingMobileAdapter:
 ; Sends 0x4B to let the adapter know we want something
 	xor a
 	ld [wMobilePendingData], a
+	ld [wMobilePacketProgress], a
 
 	; Just in case VBlank just issued a keep-alive byte, wait for it to finish.
 .sc_loop
@@ -423,11 +365,23 @@ MobileRequestNextByte:
 	ret
 
 SendAndWait::
+	push af
 	call SendMobileBytesFromContent
-	; fallthrough
+	call AwaitMobileResponse
+	pop bc
+	ret c
+	ld a, [wMobilePacketCommand]
+	xor $80
+	cp b
+	ret z
+	; An adapter error or TRANSFER_DATA_END is not a data reply.
+	scf
+	ret
+
 AwaitMobileResponse::
 ; Waits until ongoing mobile communication is complete. Returns c if mobile
 ; communication is offline.
+	ld bc, 60 * 12
 .loop
 	ldh a, [hMobile]
 	cp MOBILE_RECEIVING
@@ -435,7 +389,32 @@ AwaitMobileResponse::
 	cp MOBILE_STANDBY
 	ret z
 	call DelayFrame
-	jr .loop
+	dec bc
+	ld a, b
+	or c
+	jr nz, .loop
+	xor a
+	ldh [hMobile], a
+	ld [wMobileSessionEnabled], a
+	scf
+	ret
+
+MobilePayloadByte:
+; Count the payload separately from the six header and four trailer
+; bytes. A full 255-byte adapter packet otherwise wraps into the header.
+; Return nz with hl pointing at the next byte, or z at the trailer.
+	ld hl, wMobilePacketProgress
+	ld a, [wMobilePacketSize]
+	cp [hl]
+	ret z
+	ld c, [hl]
+	inc [hl]
+	ld hl, wMobilePendingData
+	dec [hl] ; keep the header counter at 6 after .valid_recv
+	ld b, 0
+	ld hl, wMobilePacketContent
+	add hl, bc
+	ret
 
 MobileSerial::
 	ldh a, [hMobile]
@@ -471,18 +450,12 @@ MobileSerial::
 	ld hl, wMobilePacketSize
 	jr z, .write_to_hl
 
-	; Data (0-254 bytes)
-	ld a, [wMobilePacketSize]
-	ld b, 0
-	dec c
-	ld hl, wMobilePacketContent
-	add hl, bc
-	ld b, a
-	ld a, c
-	sub b
-	jr c, .write_to_hl
+	call MobilePayloadByte
+	jr nz, .write_to_hl
 
 	; Checksum (2 bytes)
+	ld a, [wMobilePendingData]
+	sub 6
 	ld c, a
 	ld hl, wMobilePacketChecksum
 	jr z, .validate_checksum
@@ -584,17 +557,12 @@ MobileSerial::
 	ld a, [wMobilePacketSize]
 	jr z, .send_a
 
-	; Data (0-254 bytes)
-	ld b, 0
-	dec c
-	ld hl, wMobilePacketContent
-	add hl, bc
-	ld b, a
-	ld a, c
-	sub b
-	jr c, .send_hl
+	call MobilePayloadByte
+	jr nz, .send_hl
 
 	; Checksum (2 bytes)
+	ld a, [wMobilePendingData]
+	sub 6
 	ld c, a
 	ld a, [wMobilePacketChecksum]
 	jr z, .send_a
@@ -690,11 +658,14 @@ Mobile_Abort:
 	ld a, MOBILE_COMMAND_END_SESSION
 	ld b, 0
 	call SendAndWait
-	ret c
 
 .not_enabled
 	xor a
+	ld [wMobileSessionEnabled], a
 	ldh [hMobile], a
+	ldh [rTAC], a
+	ld a, CONNECTION_NOT_ESTABLISHED
+	ldh [hSerialConnectionStatus], a
 	ldh a, [rIE]
 	and ~IE_TIMER
 	ldh [rIE], a
