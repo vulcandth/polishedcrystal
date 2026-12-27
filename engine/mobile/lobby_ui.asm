@@ -1,4 +1,7 @@
+PUSHS
+SECTION "Online lobby tiles", ROMX
 INCLUDE "gfx/mobile/lobby.asm"
+POPS
 
 PO_LobbyPalettes:
 INCLUDE "gfx/mobile/lobby.pal"
@@ -584,6 +587,7 @@ PO_Notice:
 	call PO_DrawPhone
 	pop de
 	call PO_Message
+PO_NoticeWait:
 	call PO_ResetInput
 	ld c, 150
 .loop

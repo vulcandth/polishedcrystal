@@ -835,6 +835,16 @@ UNION
 wPO_Content:: ds 254
 wPO_ResponseSize:: db
 NEXTU
+; Direct, authenticated Trade Corner record. Never available as SETINFO.
+wTC_Handle:: ds 8
+wTC_SealedLength:: db
+wTC_SIV:: ds 16
+wTC_Plain::
+wTC_Header:: ds 24
+wTC_Body:: ds 88
+wTC_BufferEnd::
+assert wTC_BufferEnd - wTC_SIV == 128
+NEXTU
 ; battle turn response
 wPO_BattleCommand:: db
 wPO_TurnRNG:: ds PO_RNG_LENGTH
@@ -851,6 +861,42 @@ endr
 assert wPO_User2 - wPO_User1 == PO_USER_SIZE
 assert @ - wPO_Content <= 254
 ENDU
+
+; Scratch for the Trade Corner only. Keep it outside the packet buffer.
+wTC_Selection:: db
+wTC_Help:: dw
+wTC_Slot:: db
+wTC_Action:: db
+wTC_Dex:: dw
+wTC_Request::
+wTC_Wanted:: dw
+wTC_Preference:: db
+wTC_Target:: ds 8
+wTC_Status:: db
+wTC_Card::
+wTC_Species:: dw
+wTC_Gender:: db
+wTC_Level:: db
+wTC_Ask:: dw
+wTC_Filter:: db
+wTC_CardEnd::
+wTC_Account:: dw
+wTC_Secret:: ds 16 ; temporary key from the website, cleared after use
+wTC_Derived::
+wTC_PublicID:: ds 8
+	ds 8
+wTC_MacKey:: ds 16
+wTC_CtrKey:: ds 16
+wTC_Mask:: ds 16 ; S2V final block mask
+wTC_Context::
+wTC_Challenge:: ds 16
+wTC_Counter:: ds 4
+wTC_Index:: dw
+wTC_Verb:: db
+wTC_Length:: db
+assert @ - wTC_Context == 24
+wTC_Expected:: db
+wTC_WorkEnd::
 
 ; Keep the live session beyond the party summary window and sprite data.
 ; The adapter keep-alive runs even while viewing a summary.
@@ -878,6 +924,8 @@ wPO_MenuCursor:: db
 wPO_Key:: db ; keypad position in row order
 wPO_CodeLength:: db
 wPO_Code:: ds PO_CODE_LENGTH
+wTC_Enabled:: db ; the adapter is connected to a Trade Corner server
+wPO_GuestReady:: db ; a fresh profile was sent for live activities
 wPO_LobbyEnd::
 wPO_UserID:: db
 wPO_RequestTimer:: db

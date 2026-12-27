@@ -99,14 +99,36 @@ crystal_obj := $(subst main.o,main_local.o,$(crystal_obj))
 main_local.o: RGBASMFLAGS += -DPO_LOCAL
 endif
 
+# A physical adapter needs a routable destination. Reassemble only the
+# address-bearing object when the operator supplies a different endpoint.
+ifneq ($(filter online-server,$(MAKECMDGOALS)),)
+ifneq ($(filter online-local,$(MAKECMDGOALS)),)
+$(error Choose online-server or online-local)
+endif
+ifneq ($(words $(SERVER_IP) $(SERVER_HOST)),1)
+$(error Set either SERVER_IP=192.0.2.1 or SERVER_HOST=trade.example.org)
+endif
+MODIFIERS := $(MODIFIERS)-server
+crystal_obj := $(subst main.o,main_server.o,$(crystal_obj))
+.PHONY: main_server.o
+SERVER_PORT ?= 57409
+main_server.o: RGBASMFLAGS += -DPO_CUSTOM_PORT=$(SERVER_PORT)
+ifdef SERVER_IP
+comma := ,
+main_server.o: RGBASMFLAGS += -DPO_CUSTOM_IP=$(subst .,$(comma),$(SERVER_IP))
+else
+main_server.o: RGBASMFLAGS += -DPO_CUSTOM_HOST='"$(SERVER_HOST)"'
+endif
+endif
+
 .SUFFIXES:
-.PHONY: clean tidy crystal faithful pocket debug monochrome freespace tools bsp huffman vc online-local
+.PHONY: clean tidy crystal faithful pocket debug monochrome freespace tools bsp huffman vc online-local online-server
 .PRECIOUS: %.2bpp %.1bpp
 .SECONDARY:
 .DEFAULT_GOAL: crystal
 
 crystal: $$(ROM_NAME).$$(EXTENSION)
-online-local: crystal
+online-local online-server: crystal
 faithful: crystal
 monochrome: crystal
 noir: crystal
@@ -128,7 +150,7 @@ clean: tidy
 	$(MAKE) clean -C tools/
 
 tidy:
-	$(RM) $(crystal_obj) main_local.o $(crystal_vc_obj) $(wildcard $(NAME)-*.gbc) $(wildcard $(NAME)-*.pocket) $(wildcard $(NAME)-*.bsp) \
+	$(RM) $(crystal_obj) main_local.o main_server.o $(crystal_vc_obj) $(wildcard $(NAME)-*.gbc) $(wildcard $(NAME)-*.pocket) $(wildcard $(NAME)-*.bsp) \
 		$(wildcard $(NAME)-*.map) $(wildcard $(NAME)-*.sym) $(wildcard $(NAME)-*.patch) rgbdscheck.o $(wildcard gfx/title/version.2bpp*)
 
 freespace: crystal tools/bankends
@@ -163,7 +185,7 @@ $1: $2 $$(shell tools/scan_includes $2) $(preinclude_deps) | rgbdscheck.o
 endef
 
 ifeq (,$(filter clean tidy tools,$(MAKECMDGOALS)))
-$(foreach obj, $(crystal_obj), $(eval $(call DEP,$(obj),$(subst main_local.asm,main.asm,$(obj:.o=.asm)))))
+$(foreach obj, $(crystal_obj), $(eval $(call DEP,$(obj),$(patsubst main_%.asm,main.asm,$(obj:.o=.asm)))))
 $(foreach obj, $(crystal_vc_obj), $(eval $(call VCDEP,$(obj),$(obj:_vc.o=.asm))))
 endif
 

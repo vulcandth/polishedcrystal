@@ -1,0 +1,533 @@
+; Trade Corner. All sensitive requests use the same authenticated framing
+; on emulators and physical adapters. Only a probe and a challenge are public.
+DEF TC_IDLE EQU 0
+DEF TC_DEPOSITED EQU 1
+DEF TC_RECEIVED EQU 2
+DEF TC_WAITING EQU 1
+DEF TC_MATCHED EQU 2
+DEF TC_RETURNED EQU 3
+DEF TC_WONDER EQU 0
+DEF TC_GTS EQU 1
+DEF TC_SEARCH EQU 2
+DEF TC_MON_SIZE EQU PARTYMON_STRUCT_LENGTH + MON_NAME_LENGTH + NAME_LENGTH
+assert TC_MON_SIZE == 70
+assert wTempMonOT + NAME_LENGTH - wTempMon == TC_MON_SIZE
+
+TC_Probe:
+	; One byte only. Guests can keep playing on older and plain servers.
+	call TC_Who
+	jr nc, .enabled
+	ld a, b
+	and a
+	scf
+	ret z
+	xor a
+	ret
+.enabled
+	ld a, 1
+	ld [wTC_Enabled], a
+	xor a
+	ret
+
+TC_Who:
+	ld a, PO_CMD_CORNER
+	lb bc, 1, 17
+	jmp PO_ExchangeFixed
+
+TC_Visit:
+	call TC_Connect
+	push af
+	ld a, [wPO_Content] ; keep only the error code across the wipe
+	push af
+	push bc
+	call TC_ClearKeys
+	pop bc
+	pop de
+	pop af
+	ret nc
+	ld a, b
+	and a
+	scf
+	ret z
+	ld a, d
+	cp PO_ERROR_UNAUTHORIZED
+	ld de, .Failed
+	jmp z, TC_Notice
+	cp PO_ERROR_BAD_RECORD
+	ld de, .BadReply
+	jmp z, TC_Notice
+	cp $10
+	jr c, .common
+	sub $10
+	cp 6
+	jr nc, .unknown
+	ld hl, .Errors
+	call GetNthString
+	ld d, h
+	ld e, l
+	jmp TC_Notice
+.unknown
+	xor a
+.common
+	call PO_ShowError
+	and a
+	ret
+.Failed:
+	db "Sign-in failed.<NEXT>Check pairing.@"
+.BadReply:
+	db "Bad reply.<NEXT>Try again.@"
+.Errors:
+	db "Wrong save for<NEXT>this account.@"
+	db "Receipt mismatch.<NEXT>Use latest save.@"
+	db "That #mon can't<NEXT>be deposited.@"
+	db "Offer changed.<NEXT>Check again.@"
+	db "Make room in<NEXT>your party.@"
+	db "Please try again<NEXT>later.@"
+
+TC_ClearKeys:
+	xor a
+	ld [wPO_Key], a
+	ld [wPO_CodeLength], a
+	ld hl, wTC_Secret
+	ld bc, wTC_WorkEnd - wTC_Secret
+	rst ByteFill
+	ld hl, wAESKeys
+	ld bc, wAESWorkEnd - wAESKeys
+	rst ByteFill
+	ld hl, wPO_Content
+	ld bc, 254
+	rst ByteFill
+	ret
+
+TC_Connect:
+	farcall LoadPokemonData
+	ld hl, wTC_Magic
+	ld a, [hli]
+	cp $54
+	jr nz, .new
+	ld a, [hl]
+	cp $43
+	jr nz, .new
+	; Persist a fresh login counter before sending the first record.
+	; A failed connection costs one count and is safe to retry.
+	ld hl, wTC_LoginCounter + 3
+	ld b, 4
+.increment
+	inc [hl]
+	jr nz, .returning
+	dec hl
+	dec b
+	jr nz, .increment
+	jr .pair
+.returning
+	farcall SaveAfterLinkTrade
+	call TC_Challenge
+	ret c
+	ld hl, wTC_LoginCounter
+	ld de, wTC_Counter
+	ld bc, 4
+	rst CopyBytes
+	ld hl, wTC_DeviceKey
+	farcall TC_Derive
+	ld a, TC_SIGNIN
+	call TC_Login
+	jr nc, .check
+	ld a, b
+	and a
+	scf
+	ret z
+	ld a, [wPO_Content]
+	cp PO_ERROR_UNAUTHORIZED
+	jr z, .pair
+	scf
+	ret
+.new
+	xor a
+	ld hl, wTC_Save
+	ld bc, wTC_SaveEnd - wTC_Save
+	rst ByteFill
+.pair
+	call TC_ConfirmLink
+	ret z
+	call TC_EnterKey
+	ret z
+	call TC_Challenge
+	ret c
+	ld hl, wTC_Secret
+	farcall TC_Derive
+	ld a, TC_PAIR
+	call TC_Login
+	ret c
+	; The setup key is now spent. Store the separate device key and
+	; use it for the rest of this visit. Never save the setup key.
+	ld hl, wTC_Magic
+	ld a, $54
+	ld [hli], a
+	ld [hl], $43
+	ld hl, wTC_Body + 3
+	ld de, wTC_Tag
+	ld bc, 8
+	rst CopyBytes
+	ld de, wTC_DeviceKey
+	ld bc, 16
+	rst CopyBytes
+	xor a
+	ld hl, wTC_LoginCounter
+	ld bc, 4
+	rst ByteFill
+	farcall SaveAfterLinkTrade
+	ld hl, wTC_DeviceKey
+	farcall TC_Derive
+.check
+	call TC_Sync
+	ret c
+	and a
+	jmp nz, TC_Pickup
+	jmp TC_NewOffer
+
+TC_Challenge:
+	ld de, .Message
+	call TC_Wait
+	call TC_Who
+	ret c
+	ld hl, wPO_Content
+	ld de, wTC_Challenge
+	ld bc, 16
+	rst CopyBytes
+	xor a
+	ld hl, wTC_Counter
+	ld bc, 6
+	rst ByteFill
+	and a
+	ret
+
+.Message:
+	db "Signing in…<NEXT>Please wait.@"
+
+TC_Login:
+	push af
+	ld hl, wTC_Tag
+	ld de, wTC_Body
+	ld bc, 8
+	rst CopyBytes
+	ld hl, wPlayerID
+	ld bc, 2
+	rst CopyBytes
+	ld hl, wPlayerName
+	ld bc, PLAYER_NAME_LENGTH
+	rst CopyBytes
+	pop af
+	lb bc, 18, 26
+	call TC_Exchange
+	ret c
+	ld hl, wTC_Body + 1
+	ld de, wTC_Account
+	ld bc, 2
+	rst CopyBytes
+	and a
+	ret
+
+TC_Sync:
+	; Reconcile the saved receipt. Only a ten-byte summary per slot
+	; is needed. Do not upload guest mail, nicknames or unused slots.
+	ld hl, wTC_Phase
+	ld de, wTC_Body
+	ld bc, 9
+	rst CopyBytes
+	ld a, [wPartyCount]
+	dec a
+	cp PARTY_LENGTH
+	jmp nc, PO_BadInfo
+	inc a
+	ld [de], a
+	inc de
+	ld hl, wPartyMon1Species
+.summary
+	push af
+	push hl
+	ld a, [hl]
+	ld [de], a
+	inc de
+	ld bc, MON_ID
+	add hl, bc
+	ld bc, 2
+	rst CopyBytes
+	ld bc, MON_DVS - MON_ID - 2
+	add hl, bc
+	ld bc, 5
+	rst CopyBytes
+	ld bc, MON_HP - MON_DVS - 5
+	add hl, bc
+	ld bc, 2
+	rst CopyBytes
+	pop hl
+	ld bc, PARTYMON_STRUCT_LENGTH
+	add hl, bc
+	pop af
+	dec a
+	jr nz, .summary
+	ld a, e
+	sub LOW(wTC_Body)
+	ld b, a
+	ld a, TC_RECEIPT
+	ld c, 8
+	call TC_Exchange
+	ret c
+	ld hl, wTC_Body + 1
+	ld de, wTC_Status
+	ld bc, 8
+	rst CopyBytes
+	ld a, [wTC_Status]
+	and a
+	ret nz
+	ld [wTC_Phase], a
+	ret
+
+TC_NewOffer:
+	call TC_PickAction
+	ret z
+	ld hl, wTC_Request
+	ld bc, 11
+	xor a
+	rst ByteFill
+	ld a, [wTC_Action]
+	and a
+	jr z, .party
+	call TC_PickSpecies
+	ret z
+	call TC_PickGender
+	ret z
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr nz, .party
+	call TC_Browse
+	ret c
+	ret z
+.party
+	call TC_PickParty
+	ret z
+	call TC_ConfirmOffer
+	ret z
+	ld de, .PleaseWait
+	call TC_Wait
+	; Stage one full party record. Nothing can match it before the
+	; cartridge saves its removal and synchronizes the new receipt.
+	ld a, [wTC_Slot]
+	ld [wTC_Body], a
+	ld hl, wTC_Request
+	ld de, wTC_Body + 1
+	ld bc, 11
+	rst CopyBytes
+	ld a, [wTC_Slot]
+	ld hl, wPartyMons
+	call GetPartyLocation
+	ld bc, PARTYMON_STRUCT_LENGTH
+	rst CopyBytes
+	ld hl, wPartyMonNicknames
+	call .name
+	ld hl, wPartyMonOTs
+	call .name
+	ld a, TC_DEPOSIT
+	lb bc, 12 + TC_MON_SIZE, 8
+	call TC_Exchange
+	ret c
+	ld hl, wTC_Body + 1
+	ld de, wTC_Ticket
+	ld bc, 8
+	rst CopyBytes
+	farcall LoadPokemonData
+	ld a, [wTC_Slot]
+	ld [wCurPartyMon], a
+	farcall RemoveMonFromParty
+	ld a, TC_DEPOSITED
+	call TC_SaveAndSync
+	ret c
+	ld de, .Sent
+	cp TC_WAITING
+	jr z, .notice
+	ld de, .Ready
+.notice
+	jmp TC_Notice
+.name
+	ld a, [wTC_Slot]
+	ld bc, NAME_LENGTH
+	rst AddNTimes
+	ld bc, NAME_LENGTH
+	rst CopyBytes
+	ret
+.PleaseWait:
+	db "Making a deposit.<NEXT>Please wait…@"
+.Sent:
+	db "Deposit saved.<NEXT>Check back later!@"
+.Ready:
+	db "Return here for<NEXT>your pickup!@"
+
+TC_Browse:
+	ld hl, wTC_Request
+	ld de, wTC_Body
+	ld bc, 11
+	rst CopyBytes
+	ld a, TC_SEARCH_GTS
+	lb bc, 11, 15
+	call TC_Exchange
+	ret c
+	ld hl, wTC_Body + 1
+	ld de, wTC_Target
+	ld bc, 8
+	rst CopyBytes
+	ld de, wTC_Card
+	ld bc, 7
+	rst CopyBytes
+	ld hl, wTC_Species
+	ld a, [hli]
+	or [hl]
+	jr z, .none
+	call TC_ShowListing
+	ret z
+	bit B_PAD_A, a
+	jr z, TC_Browse
+	and a
+	ret
+.none
+	ld de, .Empty
+	call TC_Notice
+	xor a
+	ret
+.Empty:
+	db "No offers found.<NEXT>Try again later.@"
+
+TC_SaveAndSync:
+	; Commit the party and receipt locally before acknowledging anything.
+	ld [wTC_Phase], a
+	farcall SaveAfterLinkTrade
+	jmp TC_Sync
+
+TC_Pickup:
+	cp TC_RETURNED + 1
+	jmp nc, PO_BadInfo
+	call TC_ShowStatus
+	ret z
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH
+	jmp nc, .full
+	ld a, [wTC_Status]
+	assert TC_WAITING == 1
+	dec a
+	jr nz, .pickup
+	call TC_ConfirmWithdraw
+	ret z
+	ld a, 1
+	jr .fetch
+.pickup
+	xor a
+.fetch
+	push af
+	ld de, .Receiving
+	call TC_Wait
+	pop af
+	ld [wTC_Body + 8], a
+	ld hl, wTC_Ticket
+	ld de, wTC_Body
+	ld bc, 8
+	rst CopyBytes
+	ld a, TC_COLLECT
+	lb bc, 9, 1 + TC_MON_SIZE
+	call TC_Exchange
+	ret c
+	ld hl, wTC_Body + 1
+	ld a, [hli]
+	cp TC_MATCHED
+	jr z, .valid
+	cp TC_RETURNED
+	jmp nz, PO_BadInfo
+.valid
+	ld [wTC_Status], a
+	ld de, wTempMon
+	ld bc, TC_MON_SIZE
+	rst CopyBytes
+	call TC_ValidateDelivery
+	ret c
+	farcall LoadPokemonData
+	ld a, [wPartyCount]
+	ld [wCurPartyMon], a
+	farcall AddTempMonToParty
+	jr c, .full
+	ld a, [wTC_Status]
+	cp TC_RETURNED
+	jr nz, .trade
+	; Taking back your own deposit must preserve friendship.
+	ld a, MON_HAPPINESS
+	call GetPartyParamLocationAndValue
+	ld a, [wTempMonHappiness]
+	ld [hl], a
+	jr .save
+.trade
+	; Recompute derived stats using the receiving game's rules.
+	farcall UpdatePkmnStats
+	ld a, LINK_MOBILE_TRADE
+	ld [wLinkMode], a
+	ld a, EVOLVE_TRADE
+	ld [wForceEvolution], a
+	farcall EvolvePokemon
+	xor a
+	ld [wForceEvolution], a
+	ld [wLinkMode], a
+	call PO_InitLobby
+.save
+	ld a, TC_RECEIVED
+	call TC_SaveAndSync
+	ret c
+	jmp TC_Received
+.full
+	ld de, .Full
+	jr TC_Notice
+.Receiving:
+	db "Picking up your<NEXT>#mon…@"
+.Full:
+	db "Make room in<NEXT>your party.@"
+
+TC_ValidateDelivery:
+	ld a, [wTempMonSpecies]
+	ld hl, wTempMonItem
+	and a
+	jmp z, PO_BadInfo
+	cp EGG
+	jmp nc, PO_BadInfo
+	ld b, a
+	ld a, [hl]
+	and a
+	jmp nz, PO_BadInfo
+	ld hl, wTempMonForm
+	bit MON_IS_EGG_F, [hl]
+	jmp nz, PO_BadInfo
+	bit MON_EXTSPECIES_F, [hl]
+	jr z, .level
+	ld a, b
+	cp LOW(NUM_SPECIES) + 1
+	jmp nc, PO_BadInfo
+.level
+	ld a, [wTempMonLevel]
+	dec a
+	cp MAX_LEVEL
+	jmp nc, PO_BadInfo
+	ld hl, wTempMonNickname
+	ld c, MON_NAME_LENGTH - 1
+	call PO_TerminateName
+	ld hl, wTempMonOT
+	ld c, PLAYER_NAME_LENGTH - 1
+	call PO_TerminateName
+	and a
+	ret
+
+TC_Notice:
+	call TC_Wait
+	call PO_NoticeWait
+	and a
+	ret
+
+TC_Wait:
+	push de
+	call TC_Frame
+	call PO_DrawPhone
+	pop de
+	jmp PO_Message

@@ -15,19 +15,41 @@ PO_DrawMenu:
 	hlcoord 3, 4
 	ld de, .Options
 	rst PlaceString
+	ld a, [wTC_Enabled]
+	and a
+	ld de, .Leave
+	jr z, .last
+	ld de, .Corner
+.last
+	hlcoord 3, 10
+	rst PlaceString
 	hlcoord 2, 4
 	ld bc, 2 * SCREEN_WIDTH
 	ld a, [wPO_MenuCursor]
 	rst AddNTimes
 	ld [hl], '▶'
+	ld a, [wTC_Enabled]
+	and a
 	ld hl, .Descriptions
+	jr z, .describe
+	ld hl, .Online
+.describe
 	ld a, [wPO_MenuCursor]
 	call GetNthString
 	ld d, h
 	ld e, l
 	jmp PO_Message
 .Options:
-	db "Browse Trainers<NEXT>Link Code<NEXT>Private Room<NEXT>Leave@"
+	db "Browse Trainers<NEXT>Link Code<NEXT>Private Room@"
+.Leave:
+	db "Leave@"
+.Corner:
+	db "Trade Corner@"
+.Online:
+	db "Invite a Trainer.<NEXT>A:Choose   B:Leave@"
+	db "Use a shared code.<NEXT>A:Choose   B:Leave@"
+	db "Meet your friends.<NEXT>A:Choose   B:Leave@"
+	db "Wonder Trade, GTS<NEXT>A:Choose   B:Leave@"
 .Descriptions:
 	db "See who's online.<NEXT>Invite a Trainer.@"
 	db "Use a shared code<NEXT>to find a partner.@"
@@ -263,13 +285,15 @@ PO_DrawKeypad:
 	ld [hl], a
 	ld a, [wPO_CodeLength]
 	and a
+	jr nz, .editing
 	ld de, .Empty
-	jr z, .prompt
+	jr .prompt
+.editing
 	cp PO_CODE_LENGTH
 	ld de, .Editing
 	jr nz, .prompt
-	ld de, .Search
 	ld a, [wPO_Mode]
+	ld de, .Search
 	cp PO_MODE_ROOM
 	jr nz, .prompt
 	ld de, .Join

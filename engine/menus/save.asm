@@ -34,10 +34,18 @@ SaveMenu:
 	ret
 
 SaveAfterLinkTrade:
+	; Save the receipt and party together, first in the main copy and
+	; then in the backup. A reset can only load a consistent pair.
 	call SetWRAMStateForSave
 	call StageRTCTimeForSave
+	ld a, BANK(sPlayerData)
+	ld de, sPlayerData + wTC_Save - wPlayerData
+	call SaveTradeReceipt
 	call SavePokemonData
 	call SaveChecksum
+	ld a, BANK(sBackupPlayerData)
+	ld de, sBackupPlayerData + wTC_Save - wPlayerData
+	call SaveTradeReceipt
 	call SaveBackupPokemonData
 	call SaveBackupChecksum
 	farcall BackupPartyMonMail
@@ -48,6 +56,22 @@ ClearWRAMStateAfterSave:
 	xor a
 	ld [wGameLogicPaused], a
 	ret
+
+SaveTradeReceipt:
+	call GetSRAMBank
+	push de
+	ld hl, wTC_Save
+	ld bc, wTC_SaveEnd - wTC_Save
+	rst CopyBytes
+	pop hl
+	ld bc, wTC_Credential - wTC_Save
+	add hl, bc
+	ld d, h
+	ld e, l
+	ld hl, wTC_Credential
+	ld bc, wTC_CredentialEnd - wTC_Credential
+	rst CopyBytes
+	jmp CloseSRAM
 
 Link_SaveGame:
 	call AskOverwriteSaveFile

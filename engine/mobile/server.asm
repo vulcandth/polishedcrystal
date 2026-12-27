@@ -1,9 +1,14 @@
 ; Polished Online
-DEF PO_PORT            EQU 57409
+if DEF(PO_CUSTOM_PORT)
+DEF PO_PORT EQU PO_CUSTOM_PORT
+assert 1 <= PO_PORT && PO_PORT <= 65535
+else
+DEF PO_PORT EQU 57409
+endc
 
 DEF PO_CMD_DISCONNECT   EQU $00
 DEF PO_CMD_STATUS       EQU $01
-DEF PO_CMD_WONDERTRADE  EQU $02
+; $02 is reserved. Online Wonder Trade uses the authenticated Trade Corner.
 DEF PO_CMD_SETINFO      EQU $03
 DEF PO_CMD_GETINFO      EQU $04
 DEF PO_CMD_LISTUSERS    EQU $05
@@ -17,6 +22,8 @@ DEF PO_CMD_GETINFO_VER  EQU $0c
 DEF PO_CMD_MENU         EQU $0d
 DEF PO_CMD_JOIN         EQU $0e
 DEF PO_CMD_FINDPARTNER  EQU $0f
+DEF PO_CMD_CORNER       EQU $10
+DEF PO_CMD_SECURE       EQU $11
 
 ; Menu order also determines the destination sent with JOIN.
 DEF PO_MODE_MENU        EQU 0
@@ -24,6 +31,7 @@ DEF PO_MODE_PUBLIC      EQU 1
 DEF PO_MODE_LINK        EQU 2 ; JOIN sends the activity instead
 DEF PO_MODE_ROOM        EQU 3
 DEF PO_MODE_LEGACY      EQU 4 ; public roster on servers without MENU
+DEF PO_MODE_CORNER      EQU 5 ; always hidden from rosters
 
 DEF PO_SIGNAL_ERROR       EQU $81
 DEF PO_SIGNAL_ASKBATTLE   EQU $86
@@ -50,11 +58,30 @@ DEF PO_ERROR_WITHDRAWN    EQU $0a
 DEF PO_ERROR_TRADE_ENDED  EQU $0b
 DEF PO_ERROR_BATTLE_ENDED EQU $0c
 DEF PO_ERROR_NO_LEAD      EQU $0d
+DEF PO_ERROR_BAD_RECORD   EQU $0e
 DEF PO_ERROR_OFFLINE      EQU $ff
 
 if DEF(PO_LOCAL)
 PolishedOnline_LocalIP:
 	db 127, 0, 0, 1
+elif DEF(PO_CUSTOM_IP)
+MACRO po_server_ip
+	assert _NARG == 4, "Supply all four IPv4 octets"
+	rept _NARG
+		assert 0 <= \1 && \1 <= 255, "An IPv4 octet must be between 0 and 255"
+		db \1
+		shift
+	endr
+ENDM
+PolishedOnline_ServerIP:
+	; Expand the comma-separated value before RGBASM counts macro arguments.
+	DEF po_emit_server_ip EQUS "po_server_ip {PO_CUSTOM_IP}"
+	po_emit_server_ip
+PURGE po_emit_server_ip, po_server_ip
+elif DEF(PO_CUSTOM_HOST)
+PolishedOnline_ServerHost:
+	asciistr PO_CUSTOM_HOST
+assert @ - PolishedOnline_ServerHost <= MOBILE_MAX_PACKET_SIZE
 else
 PolishedOnline_Addr:
 	asciistr "fiq.se"
@@ -67,6 +94,10 @@ PO_Connect::
 ; Connects to Polished Online. Returns z if we're unable to connect.
 if DEF(PO_LOCAL)
 	ld hl, PolishedOnline_LocalIP
+elif DEF(PO_CUSTOM_IP)
+	ld hl, PolishedOnline_ServerIP
+elif DEF(PO_CUSTOM_HOST)
+	ld hl, PolishedOnline_ServerHost
 else
 	ld hl, PolishedOnline_Addr
 	ld bc, PO_PORT
@@ -77,7 +108,11 @@ else
 	ld hl, PolishedOnline_BackupIP
 endc
 	ld bc, PO_PORT
+if DEF(PO_CUSTOM_HOST)
+	call ConnectToDomain
+else
 	call ConnectToIP
+endc
 	ret z
 
 .success
@@ -132,6 +167,15 @@ PO_Lobby:
 	jr c, .registration_error
 	jr nz, .disconnect
 .upload
+	; On a capable server, defer the plaintext guest upload until the
+	; trainer actually chooses a live activity.
+	ld a, [wTC_Enabled]
+	and a
+	jr z, .guest
+	ld a, [wPO_Mode]
+	and a
+	jr z, .roster
+.guest
 	call PO_UploadProfile
 	jr c, .registration_error
 	ld a, [wPO_BattleResult]
@@ -266,5 +310,8 @@ INCLUDE "engine/mobile/lobby.asm"
 INCLUDE "engine/mobile/codes.asm"
 INCLUDE "engine/mobile/lobby_ui.asm"
 INCLUDE "engine/mobile/keypad.asm"
+INCLUDE "engine/mobile/secure.asm"
+INCLUDE "engine/mobile/corner.asm"
+INCLUDE "engine/mobile/corner_ui.asm"
 INCLUDE "engine/mobile/matchup.asm"
 INCLUDE "engine/mobile/trade_link.asm"

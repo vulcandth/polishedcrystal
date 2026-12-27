@@ -905,6 +905,20 @@ endr
 wOTPartyDataEnd::
 
 NEXTU
+; No opponent party exists at Trade Corner. The round keys and block
+; workspace are scratch only during one encryption/decryption call.
+wAESKeys:: ds 11 * 16
+wAESState:: ds 16
+wAESShift:: ds 16
+wAESRotWord:: ds 4
+wAESRcon:: db
+wAESSubkey:: ds 16
+wAESCounter:: ds 16
+wAESInput:: ds 16
+wAESWorkEnd::
+assert wAESWorkEnd <= wOTPartyDataEnd
+
+NEXTU
 	ds PARTYMON_STRUCT_LENGTH ; skip first OT partymon since wildmon use that
 
 ; catch tutorial dude bag
@@ -1071,7 +1085,12 @@ wMap{d:n}Object:: map_object wMap{d:n}
 endr
 wMapObjectsEnd::
 
-	ds 21 ; unused
+; 20 of the 21 reserved bytes. Never put these in the guest profile.
+wTC_Credential::
+wTC_DeviceKey:: ds 16
+wTC_LoginCounter:: ds 4
+wTC_CredentialEnd::
+	ds 1
 
 wObjectMasks:: ds NUM_OBJECTS
 
@@ -1418,7 +1437,15 @@ wTimerEventStartDay:: db
 
 wFruitTreeFlags:: flag_array NUM_FRUIT_TREES
 
-	ds 19 ; unused
+; The receipt shares the checksums and backup of the party data.
+; No account password or temporary pairing code is saved.
+wTC_Save::
+wTC_Magic:: dw
+wTC_Tag:: ds 8
+wTC_Phase:: db
+wTC_Ticket:: ds 8
+wTC_SaveEnd::
+assert wTC_SaveEnd - wTC_Save == 19
 
 wHiddenGrottoContents::
 ; dbw content type, content id

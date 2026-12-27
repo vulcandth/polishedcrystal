@@ -81,6 +81,11 @@ PO_UploadProfile:
 	ld a, 3
 	ld hl, sPartyMail + PO_PROFILE_2
 	ld bc, PO_PROFILE_3
+	call .SendMail
+	ret c
+	ld a, 1
+	ld [wPO_GuestReady], a
+	ret
 .SendMail:
 	ld [wPO_Content], a
 	push bc
@@ -389,11 +394,14 @@ PO_ExchangeData:
 	ld [wPO_Command], a
 	push af
 	; The first TCP reply can lag behind the adapter's successful OPEN,
-	; especially during fast-forward. Give STATUS extra empty polls.
-	; Always send the request once, even when it takes several polls.
+	; especially during fast-forward. SECURE can also wait for a
+	; durable database commit. Poll longer without resending a request.
 	cp PO_CMD_STATUS
+	jr z, .slow
+	cp PO_CMD_SECURE
 	ld a, 8
 	jr nz, .ready
+.slow
 	ld a, 20
 .ready
 	ld [wPO_EmptyPolls], a
