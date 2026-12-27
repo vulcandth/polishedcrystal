@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "polished-netcode"
 version = "0.1.0.dev0"
 description = "Refactored Polished Online link cable server"
-readme = "../README.md"
+readme = "README.md"
 authors = [{ name = "Polished Crystal Team" }]
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.10"
@@ -19,5 +19,5 @@ dev = ["pytest>=8.2", "mypy>=1.8"]
 Homepage = "https://github.com/Rangi42/polishedcrystal"
 
 [tool.setuptools]
-packages = ["netcode"]
+packages = ["netcode", "netcode.handlers"]
 package-dir = {"netcode" = "."}
