@@ -19,10 +19,16 @@ class FramingError(RuntimeError):
 def ensure_length(sock, buffer: bytearray, length: int, *, chunk_size: int = DEFAULT_CHUNK_SIZE) -> bytearray:
     """Read from ``sock`` until ``buffer`` reaches ``length`` bytes."""
 
-    if length < 0:
-        raise FramingError("length must be non-negative")
+    if length < 0 or chunk_size <= 0:
+        raise FramingError("invalid read length or chunk size")
     while len(buffer) < length:
-        chunk = sock.recv(chunk_size)
+        # A single TCP read can span commands. Leave the next one on the socket.
+        try:
+            chunk = sock.recv(min(chunk_size, length - len(buffer)))
+        except TimeoutError:
+            raise  # The worker can retry if waiting for a new command.
+        except OSError as exc:
+            raise ConnectionClosed("socket read failed") from exc
         if not chunk:
             raise ConnectionClosed("client disconnected")
         buffer.extend(chunk)

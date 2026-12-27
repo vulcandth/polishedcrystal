@@ -19,7 +19,7 @@ from .io import ConnectionClosed, ensure_length
 from .models import Session
 from .metrics import MetricsRecorder, NoOpMetrics
 from .settings import Settings
-from .state import ServerState
+from .state import LobbyFull, ServerState
 from .storage import (
     FilesystemBattleRepository,
     FilesystemTradeRepository,
@@ -80,11 +80,14 @@ def serve(
                 metrics=metrics,
             )
             worker.start()
+            workers = [previous for previous in workers if previous.is_alive()]
             workers.append(worker)
     except KeyboardInterrupt:
         logger.info("Shutting down server")
     finally:
         server_sock.close()
+        for worker in workers:
+            worker.stop()
         for worker in workers:
             worker.join(timeout=1.0)
 
@@ -103,9 +106,24 @@ class ClientWorker(threading.Thread):
         peer = self._format_peer(address)
         self.logger = logging.LoggerAdapter(logger, {"peer": peer})
 
+    def stop(self) -> None:
+        """Wake readers, including those waiting for the rest of a command."""
+        with suppress(OSError):
+            self.sock.shutdown(socket.SHUT_RDWR)
+        self.sock.close()
+
     def run(self) -> None:  # pragma: no cover - relies on sockets
         self.metrics.incr("connections.opened")
-        user = self.state.add_user()
+        try:
+            user = self.state.add_user()
+        except LobbyFull:
+            # Wait for STATUS before replying so the adapter can receive the
+            # closed status in the same transaction as its request.
+            with self.sock, suppress(OSError, ConnectionClosed):
+                if self.sock.recv(1) == bytes([constants.Command.STATUS]):
+                    self._send(bytes([2, constants.Command.STATUS, 0]))
+            self.metrics.incr("connections.full")
+            return
         self.session.user_id = user.user_id
         self.state.attach_session(self.session)
         ctx = CommandContext(
@@ -123,8 +141,11 @@ class ClientWorker(threading.Thread):
                 try:
                     ensure_length(self.session.sock, frame, 1, chunk_size=self.settings.recv_chunk)
                 except TimeoutError:
-                    # Idle clients (thinking between turns) can hit read timeouts; keep the session alive.
+                    # Allow thinking time, but don't hold a slot indefinitely
+                    # for a connection that never finished registration.
                     self.metrics.incr("connections.timeout")
+                    if not user.ready:
+                        raise ConnectionClosed("incomplete registration")
                     self.logger.debug("Client read timed out; continuing")
                     continue
                 command_value = frame[0]
@@ -159,7 +180,7 @@ class ClientWorker(threading.Thread):
                         self.metrics.incr("commands.error", command=command.name)
                     else:
                         self.metrics.incr("commands.ok", command=command.name)
-        except ConnectionClosed:
+        except (ConnectionClosed, TimeoutError):
             self.metrics.incr("connections.closed")
             self.logger.info("Client disconnected")
         except Exception:  # pragma: no cover - defensive logging
@@ -174,7 +195,10 @@ class ClientWorker(threading.Thread):
         sock = self.session.sock
         if sock is None:
             raise ConnectionClosed("session socket missing")
-        sock.sendall(payload)
+        try:
+            sock.sendall(payload)
+        except OSError as exc:
+            raise ConnectionClosed("socket write failed") from exc
 
     @staticmethod
     def _is_error_response(payload: bytes) -> bool:
@@ -194,7 +218,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--host", default=None, help="Interface to bind (overrides env/Settings)")
     parser.add_argument("--port", type=int, default=None, help="TCP port to bind (overrides env/Settings)")
     parser.add_argument("--log-level", default=None, help="Python logging level")
-    parser.add_argument("--enable-persistence", action="store_true", help="Persist user/battle data to disk")
+    parser.add_argument("--enable-persistence", action="store_true", default=None, help="Persist user/battle data to disk")
     parser.add_argument("--persistence-dir", default=None, help="Directory to store persistence artifacts")
     return parser
 
@@ -215,10 +239,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-if __name__ == "__main__":  # pragma: no cover
-    raise SystemExit(main())
-
-
 def _configure_persistence(state: ServerState, settings: Settings) -> None:
     if not settings.enable_persistence:
         return
@@ -237,3 +257,7 @@ def _configure_persistence(state: ServerState, settings: Settings) -> None:
         state.trade_repository = FilesystemTradeRepository(trade_root)
     if state.wonder_trade_queue is None:
         state.wonder_trade_queue = FilesystemWonderTradeQueue(queue_path)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

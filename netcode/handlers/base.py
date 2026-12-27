@@ -65,6 +65,7 @@ class CommandContext:
         user_id = self.session.user_id
         if user_id is not None:
             self.state.handle_disconnect(user_id)
+            self.session.user_id = None
         if sock is not None:
             try:
                 sock.shutdown(socket.SHUT_RDWR)

@@ -15,6 +15,7 @@ def test_handle_list_users_counts_only_connected() -> None:
     user = state.add_user()
     user.name[:] = b"ASH" + b"\x00" * (constants.NAME_LENGTH - 3)
     user.otid = 0x1234
+    user.uploaded_chunks = 0b1111
     other = state.add_user()
     other.connected = False
 

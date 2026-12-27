@@ -13,6 +13,14 @@ from .common import UserLookupError, error_response, lock_users
 def handle_status(ctx: CommandContext, data: bytearray) -> bytes:
     ctx.log(logging.DEBUG, "status requested", command=constants.Command.STATUS)
     user = ctx.current_user()
+    # The ROM sends STATUS again before re-uploading on its way back to
+    # the lobby. A completed link must not leave both trainers busy.
+    with ctx.state.users_lock:
+        battle = ctx.state.get_battle(user.battle_id)
+        if battle and battle.accepted:
+            ctx.state.end_link(user)
+            user.uploaded_chunks = 0
+            user.pending_error = constants.Error.OK
     builder = ResponseBuilder(constants.Command.STATUS)
     builder.append_byte(user.user_id & 0xFF)
     return builder.build()
@@ -48,7 +56,7 @@ def handle_setinfo(ctx: CommandContext, data: bytearray) -> bytes:
             except ValueError:
                 ctx.log(
                     logging.WARNING,
-                    "setinfo chunk length mismatch",
+                    "invalid setinfo chunk",
                     command=constants.Command.SETINFO,
                     chunk_id=str(chunk_id),
                     error=constants.Error.BAD_INFO.name,
@@ -74,6 +82,8 @@ def handle_getinfo(ctx: CommandContext, data: bytearray) -> bytes:
     chunk_id = data[2]
     try:
         with lock_users(ctx.state, target_id) as (target,):
+            if not target.ready:
+                return error_response(constants.Error.UNKNOWN_USER)
             try:
                 payload = target.serialize_chunk(chunk_id)
             except ValueError:

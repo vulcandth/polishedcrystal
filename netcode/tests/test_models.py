@@ -78,8 +78,20 @@ def test_trade_pending_input_replays_log_entries():
     battle.client_offset = 0
     battle.host_action = 0x10
 
-    payload = battle.pending_input_trade(6)
+    payload = battle.pending_input(6)
 
     assert payload == bytearray([0x11])
     assert battle.client_offset == 1
     assert battle.client_action == 0xFF
+
+
+@pytest.mark.parametrize("chunk_id", [-1, 4, 255])
+def test_invalid_chunk_does_not_mutate_profile(chunk_id):
+    user = User(user_id=2)
+    before = user.serialize_full()
+    with pytest.raises(ValueError):
+        user.serialize_chunk(chunk_id)
+    with pytest.raises(ValueError):
+        user.apply_chunk(chunk_id, bytes(constants.MAIL_STRUCT_LENGTH))
+    assert user.serialize_full() == before
+    assert not user.ready and user.info_version == 0

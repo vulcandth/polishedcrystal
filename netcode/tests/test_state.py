@@ -94,3 +94,14 @@ def test_purge_stale_sessions_drops_closed_entries():
     state.attach_session(session)
     state.purge_stale_sessions()
     assert state.get_session(user.user_id) is None
+
+
+def test_user_ids_wrap_and_skip_live_slots():
+    state = ServerState()
+    first = state.add_user()
+    for _ in range(2 * 255):
+        user = state.add_user()
+        assert 1 <= user.user_id <= 255
+        assert user.user_id != first.user_id
+        state.handle_disconnect(user.user_id)
+        assert state.users == {first.user_id: first}

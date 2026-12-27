@@ -6,11 +6,16 @@ from dataclasses import dataclass, field
 from threading import RLock
 from typing import Callable, Dict, Iterable, Optional
 
+from .constants import MAX_USERS, Error
 from .models import Battle, LinkType, Session, User
 from .storage import BattleRepository, TradeRepository, UserRepository, WonderTradeQueue
 
 UserFactory = Callable[[int], User]
 BattleFactory = Callable[[int, int, int, LinkType], Battle]
+
+
+class LobbyFull(Exception):
+    """Every slot that fits in a single LISTUSERS response is taken."""
 
 
 @dataclass
@@ -22,7 +27,6 @@ class ServerState:
     sessions: Dict[int, Session] = field(default_factory=dict)
     _next_user_id: int = 1
     _next_battle_id: int = 1
-    lock: RLock = field(default_factory=RLock, repr=False)
     users_lock: RLock = field(default_factory=RLock, repr=False)
     battles_lock: RLock = field(default_factory=RLock, repr=False)
     user_factory: Optional[UserFactory] = None
@@ -34,23 +38,30 @@ class ServerState:
 
     def add_user(self, *, factory: Optional[UserFactory] = None) -> User:
         creator = factory or self.user_factory or (lambda user_id: User(user_id))
-        with self.lock:
-            user_id = self._next_user_id
-            self._next_user_id += 1
-        user = creator(user_id)
         with self.users_lock:
+            if len(self.users) >= MAX_USERS:
+                raise LobbyFull
+            # Zero means "closed". Don't assign the same ID to successive
+            # connections, even if the previous occupant has already left.
+            while self._next_user_id in self.users:
+                self._next_user_id = self._next_user_id % 255 + 1
+            user_id = self._next_user_id
+            self._next_user_id = user_id % 255 + 1
+            user = creator(user_id)
             self.users[user_id] = user
         self._persist_user(user)
         return user
 
     def register_user(self, user: User) -> None:
         with self.users_lock:
+            if not 1 <= user.user_id <= 255:
+                raise ValueError("user ID must be a nonzero byte")
+            if user.user_id not in self.users and len(self.users) >= MAX_USERS:
+                raise LobbyFull
             self.users[user.user_id] = user
 
     def remove_user(self, user_id: int) -> None:
-        with self.users_lock:
-            self.users.pop(user_id, None)
-        self.sessions.pop(user_id, None)
+        self.handle_disconnect(user_id)
         if self.user_repository is not None:
             self.user_repository.delete(user_id)
 
@@ -72,11 +83,10 @@ class ServerState:
         factory: Optional[BattleFactory] = None,
     ) -> Battle:
         creator = factory or self.battle_factory or (lambda bid, h, c, link_type=LinkType.BATTLE: Battle(bid, h, c, link_type=link_type))
-        with self.lock:
+        with self.battles_lock:
             battle_id = self._next_battle_id
             self._next_battle_id += 1
-        battle = creator(battle_id, host_id, client_id, link_type)
-        with self.battles_lock:
+            battle = creator(battle_id, host_id, client_id, link_type)
             self.battles[battle_id] = battle
         if self.battle_repository is not None:
             self.battle_repository.save(battle)
@@ -94,34 +104,48 @@ class ServerState:
     def attach_session(self, session: Session) -> None:
         if session.user_id is None:
             raise ValueError("session must have a user id before registration")
-        self.sessions[session.user_id] = session
+        with self.users_lock:
+            self.sessions[session.user_id] = session
 
     def get_session(self, user_id: int) -> Optional[Session]:
         return self.sessions.get(user_id)
 
     def detach_session(self, user_id: int) -> None:
-        self.sessions.pop(user_id, None)
-
-    def purge_stale_sessions(self) -> None:
-        stale = [user_id for user_id, session in self.sessions.items() if session.sock is None or user_id not in self.users]
-        for user_id in stale:
+        with self.users_lock:
             self.sessions.pop(user_id, None)
 
+    def purge_stale_sessions(self) -> None:
+        with self.users_lock:
+            stale = [uid for uid, session in self.sessions.items() if session.sock is None or uid not in self.users]
+            for user_id in stale:
+                self.sessions.pop(user_id, None)
+
     def handle_disconnect(self, user_id: int) -> None:
-        user = self.get_user(user_id)
-        if user is not None:
-            with user.lock:
-                battle_id = getattr(user, "battle_id", 0)
-                user.connected = False
-                user.battle_id = -1
-        else:
-            battle_id = 0
+        with self.users_lock:
+            user = self.users.pop(user_id, None)
+            if user is not None:
+                with user.lock:
+                    user.connected = False
+                    self.end_link(user, Error.UNKNOWN_USER)
+                    user.battle_id = -1
+            self.detach_session(user_id)
 
-        if battle_id > 0:
-            self._release_battle_for_disconnect(battle_id, user_id)
-
-        self.detach_session(user_id)
-        self.purge_stale_sessions()
+    def end_link(self, user: User, error: Error = Error.OK) -> None:
+        """Release a pairing without clearing a newer invite for either peer."""
+        with self.users_lock:
+            battle = self.get_battle(user.battle_id)
+            user.battle_id = 0
+            if battle is None:
+                return
+            opponent = self.get_user(battle.other_user_id(user.user_id))
+            if opponent is not None and opponent.battle_id == battle.battle_id:
+                # A console can finish before its partner has collected the
+                # last turn. Keep that one replay available until it catches up.
+                if error == Error.OK and battle.get_offset(opponent.user_id) < battle.get_offset(user.user_id):
+                    return
+                opponent.battle_id = 0
+                opponent.pending_error = error
+            self.cleanup_battle(battle.battle_id)
 
     def persist_user(self, user: User) -> None:
         self._persist_user(user)
@@ -141,17 +165,3 @@ class ServerState:
     def _persist_user(self, user: User) -> None:
         if self.user_repository is not None:
             self.user_repository.save(user)
-
-    def _release_battle_for_disconnect(self, battle_id: int, user_id: int) -> None:
-        battle = self.get_battle(battle_id)
-        if battle is None:
-            return
-        try:
-            opponent_id = battle.other_user_id(user_id)
-        except ValueError:
-            opponent_id = None
-        if opponent_id is not None:
-            opponent = self.get_user(opponent_id)
-            if opponent is not None:
-                opponent.battle_id = 0
-        self.cleanup_battle(battle_id)

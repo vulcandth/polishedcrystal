@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from typing import Iterator, List
+from contextlib import ExitStack, contextmanager
+from typing import Iterator
 
 from .. import constants
 from ..io import ResponseBuilder
-from ..models import Battle, User
+from ..models import User
 from ..state import ServerState
 
 
@@ -16,35 +16,18 @@ class UserLookupError(LookupError):
 
 
 @contextmanager
-def lock_users(state: ServerState, *user_ids: int) -> Iterator[List[User]]:
+def lock_users(state: ServerState, *user_ids: int) -> Iterator[list[User]]:
     """Acquire per-user locks in a deterministic order to avoid deadlocks."""
 
-    if not user_ids:
-        yield []
-        return
-
-    unique_ids: list[int] = []
-    seen: set[int] = set()
-    for user_id in user_ids:
-        if user_id in seen:
-            continue
-        seen.add(user_id)
-        unique_ids.append(user_id)
-
-    ordered_ids = sorted(unique_ids)
-    acquired: list[User] = []
-    try:
-        for user_id in ordered_ids:
+    with ExitStack() as locks:
+        lookup = {}
+        for user_id in sorted(set(user_ids)):
             user = state.get_user(user_id)
             if user is None:
                 raise UserLookupError(f"user {user_id} not found")
-            user.lock.acquire()
-            acquired.append(user)
-        lookup = {user.user_id: user for user in acquired}
+            locks.enter_context(user.lock)
+            lookup[user_id] = user
         yield [lookup[user_id] for user_id in user_ids]
-    finally:
-        for user in reversed(acquired):
-            user.lock.release()
 
 
 def error_response(error: constants.Error) -> bytes:
@@ -80,12 +63,6 @@ def matchmaking_status(state: ServerState, requester: User, target: User) -> con
     ):
         return constants.Error.REJECTED
     return constants.Error.BUSY
-
-
-def battle_partner_id(battle: Battle, user_id: int) -> int:
-    if user_id == battle.host_id:
-        return battle.client_id
-    return battle.host_id
 
 
 def may_battle(state: ServerState, requester_id: int, target_id: int) -> constants.Error:

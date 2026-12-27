@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import socket
+
 import pytest
 
 from netcode import io
@@ -29,3 +31,13 @@ def test_ensure_length_raises_on_disconnect() -> None:
     sock = _FakeSocket([])
     with pytest.raises(io.ConnectionClosed):
         io.ensure_length(sock, bytearray(), 1)
+
+
+def test_ensure_length_keeps_following_command_in_socket() -> None:
+    sender, receiver = socket.socketpair()
+    with sender, receiver:
+        sender.sendall(b"\x06\x04\x0b\x02\x05")
+        sender.shutdown(socket.SHUT_WR)
+        assert io.ensure_length(receiver, bytearray(), 2) == b"\x06\x04"
+        assert io.ensure_length(receiver, bytearray(), 2, chunk_size=1) == b"\x0b\x02"
+        assert io.ensure_length(receiver, bytearray(), 1) == b"\x05"

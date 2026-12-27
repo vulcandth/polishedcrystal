@@ -41,9 +41,10 @@ def test_reply_and_error_values():
 
 def test_serialized_user_size_matches_formula():
     expected = (
-        2
+        4
         + constants.NAME_LENGTH
-        + (constants.PARTYMON_STRUCT_LENGTH + constants.NAME_LENGTH * 2) * constants.PARTY_LENGTH
+        + (constants.PARTYMON_STRUCT_LENGTH + constants.NAME_LENGTH * 2
+           + constants.MAIL_STRUCT_LENGTH) * constants.PARTY_LENGTH
     )
     assert constants.SERIALIZED_USER == expected
 
