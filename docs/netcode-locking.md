@@ -2,10 +2,18 @@
 
 Each socket has one worker. Read the complete command with `ctx.require` before acquiring shared state locks. Return a response buffer and let the worker send it after the handler releases the locks. A client waiting to send a byte should never block the rest of the lobby.
 
-- `ServerState.users_lock` protects the user and session dictionaries, connection ID allocation, pairing transitions and pending errors. It is reentrant so disconnect and link cleanup can share the same code.
+- `ServerState.users_lock` protects the user and session dictionaries, connection ID allocation, roster membership, codes, deadlines, pairing transitions and pending errors. It is reentrant so disconnect and link cleanup can share the same code.
 - `User.lock` protects a profile while it is updated or copied. `lock_users` acquires distinct users in ascending ID order and returns them in the requested order. Take the lobby lock first if both are needed. Profile-only handlers can take the individual lock alone.
 - `ServerState.battles_lock` protects pair allocation and removal. Matchmaking takes it after the lobby and user locks.
 - `Battle.lock` guards the two action slots, turn offsets, log and random data. Turn exchange holds the lobby lock across lookup, update and any required cleanup. Cleanup may briefly take the battle dictionary lock. Avoid waiting for a turn lock while holding the battle dictionary lock.
+
+## Rooms and searches
+
+Keep the lobby lock from the visibility check through the roster or profile copy. Otherwise a Trainer could change rooms between the check and the read. Take the relevant user lock when copying profile fields.
+
+A room exists only through its members. JOIN scans at most 18 connections under the lobby lock. For a Link Code, it reserves the two users and clears both codes in the same critical section. An additional JOIN can only start or complete another pair. Both participants must accept before either can read the other's profile.
+
+JOIN, FINDPARTNER and SETREPLY expire searches using a monotonic clock while holding the lobby lock. Matching starts a fresh confirmation deadline and the second acceptance clears both deadlines. A paused player cannot match a newly arriving Trainer after expiry. MENU, rejection and disconnect use the same pair cleanup, so there is no separate queue to drain or timer thread to stop.
 
 ## Shutdown and disconnects
 

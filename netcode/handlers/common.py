@@ -46,7 +46,7 @@ def is_battler(state: ServerState, battle_id: int, user_id: int) -> bool:
 
 
 def matchmaking_status(state: ServerState, requester: User, target: User) -> constants.Error:
-    if not requester.connected or not target.connected:
+    if not requester.connected or not target.connected or not requester.shares_roster(target):
         return constants.Error.UNKNOWN_USER
     if requester.user_id == target.user_id:
         return constants.Error.UNAUTHORIZED
@@ -67,7 +67,7 @@ def matchmaking_status(state: ServerState, requester: User, target: User) -> con
 
 def may_battle(state: ServerState, requester_id: int, target_id: int) -> constants.Error:
     try:
-        with lock_users(state, requester_id, target_id) as (requester, target):
+        with state.users_lock, lock_users(state, requester_id, target_id) as (requester, target):
             return matchmaking_status(state, requester, target)
     except UserLookupError:
         return constants.Error.UNKNOWN_USER

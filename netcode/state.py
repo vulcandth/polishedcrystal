@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from threading import RLock
 from typing import Callable, Dict, Iterable, Optional
 
-from .constants import MAX_USERS, Error
+from .constants import CODE_TIMEOUT, MAX_USERS, Error, Lobby
 from .models import Battle, LinkType, Session, User
 from .storage import BattleRepository, TradeRepository, UserRepository, WonderTradeQueue
 
@@ -92,6 +92,53 @@ class ServerState:
             self.battle_repository.save(battle)
         return battle
 
+    def pair_users(self, host: User, client: User, link_type: LinkType) -> Battle:
+        """Reserve two available users under users_lock, before either accepts."""
+        battle = self.add_battle(host.user_id, client.user_id, link_type=link_type)
+        host.battle_id = client.battle_id = battle.battle_id
+        return battle
+
+    def can_read_profile(self, viewer: User, target: User) -> bool:
+        """A code match reveals only a trainer card until both players agree."""
+        if viewer.shares_roster(target):
+            return True
+        if not viewer.lobby.direct or not viewer.battle_id or viewer.battle_id != target.battle_id:
+            return False
+        battle = self.get_battle(viewer.battle_id)
+        return battle is not None and battle.accepted and battle.other_user_id(viewer.user_id) == target.user_id
+
+    def join_lobby(self, user: User, lobby: Lobby, code: bytes, now: float) -> None:
+        """Called under users_lock. Rooms exist only through their members."""
+        user.lobby = lobby
+        user.pending_error = Error.OK
+        user.lobby_code = None if lobby == Lobby.PUBLIC else code
+        if not lobby.direct:
+            return
+
+        # At most 18 users. Keeping the queue on the users themselves makes
+        # cancellation and disconnect atomic without a second index to clean.
+        user.code_deadline = now + CODE_TIMEOUT
+        for other in self.iter_users(connected_only=True):
+            if other is user or other.lobby != lobby or other.lobby_code != code:
+                continue
+            with other.lock:
+                if other.battle_id or not other.ready:
+                    continue
+                link_type = LinkType.BATTLE if lobby == Lobby.BATTLE else LinkType.TRADE
+                self.pair_users(other, user, link_type)
+            # Consume the search. A third player starts a new pair even if
+            # this one is still at the confirmation prompt.
+            user.lobby_code = other.lobby_code = None
+            other.code_deadline = user.code_deadline
+            break
+
+    def expire_searches(self, now: float) -> None:
+        """Retire paused searches and unanswered code matches under users_lock."""
+        for user in self.users.values():
+            if user.code_deadline is not None and user.code_deadline <= now:
+                self.end_link(user, Error.TIMEOUT)
+                user.pending_error = Error.TIMEOUT
+
     def get_battle(self, battle_id: int) -> Optional[Battle]:
         return self.battles.get(battle_id)
 
@@ -127,6 +174,7 @@ class ServerState:
                 with user.lock:
                     user.connected = False
                     self.end_link(user, Error.UNKNOWN_USER)
+                    user.leave_lobby()
                     user.battle_id = -1
             self.detach_session(user_id)
 
@@ -134,6 +182,8 @@ class ServerState:
         """Release a pairing without clearing a newer invite for either peer."""
         with self.users_lock:
             battle = self.get_battle(user.battle_id)
+            if user.lobby.direct:
+                user.leave_lobby()
             user.battle_id = 0
             if battle is None:
                 return
@@ -144,6 +194,8 @@ class ServerState:
                 if error == Error.OK and battle.get_offset(opponent.user_id) < battle.get_offset(user.user_id):
                     return
                 opponent.battle_id = 0
+                if opponent.lobby.direct:
+                    opponent.leave_lobby()
                 opponent.pending_error = error
             self.cleanup_battle(battle.battle_id)
 

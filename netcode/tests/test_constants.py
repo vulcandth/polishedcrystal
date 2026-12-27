@@ -15,6 +15,17 @@ def test_command_values_match_wire_protocol():
     assert constants.Command.TRADETURN == 0x0A
     assert constants.Command.SETREPLY == 0x0B
     assert constants.Command.GETINFO_VER == 0x0C
+    assert constants.Command.MENU == 0x0D
+    assert constants.Command.JOIN == 0x0E
+    assert constants.Command.FINDPARTNER == 0x0F
+
+
+def test_lobby_values_match_wire_protocol():
+    assert constants.CODE_LENGTH == 8
+    assert constants.Lobby.PUBLIC == 0x01
+    assert constants.Lobby.ROOM == 0x03
+    assert constants.Lobby.BATTLE == constants.Command.BATTLEUSER
+    assert constants.Lobby.TRADE == constants.Command.TRADEUSER
 
 
 def test_signal_values_match_wire_protocol():
@@ -37,6 +48,7 @@ def test_reply_and_error_values():
     assert constants.Error.BUSY == 0x06
     assert constants.Error.REJECTED == 0x07
     assert constants.Error.DESYNCED == 0x08
+    assert constants.Error.TIMEOUT == 0x09
 
 
 def test_serialized_user_size_matches_formula():

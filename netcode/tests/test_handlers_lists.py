@@ -21,7 +21,7 @@ def test_handle_list_users_counts_only_connected() -> None:
 
     ctx = CommandContext(
         state=state,
-        session=Session(sock=None),
+        session=Session(sock=None, user_id=user.user_id),
         settings=Settings(),
         logger=logging.getLogger(__name__),
     )

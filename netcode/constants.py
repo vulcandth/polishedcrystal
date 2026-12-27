@@ -16,6 +16,8 @@ BOXMON_STRUCT_LENGTH = 0x20
 PARTYMON_STRUCT_LENGTH = 0x30
 MAIL_STRUCT_LENGTH = 0x2F
 RNG_LENGTH = 15
+CODE_LENGTH = 8
+CODE_TIMEOUT = 60
 SERIALIZED_USER = 4 + NAME_LENGTH + (
     PARTYMON_STRUCT_LENGTH + NAME_LENGTH + MON_NAME_LENGTH + MAIL_STRUCT_LENGTH
 ) * PARTY_LENGTH
@@ -39,6 +41,24 @@ class Command(IntEnum):
     TRADETURN = 0x0A
     SETREPLY = 0x0B
     GETINFO_VER = 0x0C
+    MENU = 0x0D
+    JOIN = 0x0E
+    FINDPARTNER = 0x0F
+
+
+@unique
+class Lobby(IntEnum):
+    """JOIN destinations. A Link Code's activity is part of the match."""
+
+    MENU = 0
+    PUBLIC = 1
+    ROOM = 3
+    BATTLE = Command.BATTLEUSER
+    TRADE = Command.TRADEUSER
+
+    @property
+    def direct(self) -> bool:
+        return self in (Lobby.BATTLE, Lobby.TRADE)
 
 
 @unique
@@ -66,3 +86,4 @@ class Error(IntEnum):
     BUSY = 0x06
     REJECTED = 0x07
     DESYNCED = 0x08
+    TIMEOUT = 0x09

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Callable, Dict
 
 from .. import constants
-from . import battle, info, link, lists, trade
+from . import battle, info, link, lists, lobby, trade
 from .base import CommandContext
 from .common import error_response
 
@@ -25,6 +25,9 @@ COMMAND_HANDLERS: Dict[constants.Command, Handler] = {
     constants.Command.TRADETURN: trade.handle_trade_turn,
     constants.Command.SETREPLY: link.handle_set_reply,
     constants.Command.GETINFO_VER: info.handle_getinfo_version,
+    constants.Command.MENU: lobby.handle_menu,
+    constants.Command.JOIN: lobby.handle_join,
+    constants.Command.FINDPARTNER: lobby.handle_find_partner,
 }
 
 
@@ -42,5 +45,6 @@ __all__ = [
     "info",
     "link",
     "lists",
+    "lobby",
     "trade",
 ]

@@ -81,8 +81,8 @@ def handle_getinfo(ctx: CommandContext, data: bytearray) -> bytes:
     target_id = data[1]
     chunk_id = data[2]
     try:
-        with lock_users(ctx.state, target_id) as (target,):
-            if not target.ready:
+        with ctx.state.users_lock, lock_users(ctx.state, target_id) as (target,):
+            if not target.ready or not ctx.state.can_read_profile(ctx.current_user(), target):
                 return error_response(constants.Error.UNKNOWN_USER)
             try:
                 payload = target.serialize_chunk(chunk_id)
@@ -115,7 +115,9 @@ def handle_getinfo_version(ctx: CommandContext, data: bytearray) -> bytes:
     ctx.require(data, 2)
     target_id = data[1]
     try:
-        with lock_users(ctx.state, target_id) as (target,):
+        with ctx.state.users_lock, lock_users(ctx.state, target_id) as (target,):
+            if not ctx.state.can_read_profile(ctx.current_user(), target):
+                return error_response(constants.Error.UNKNOWN_USER)
             version = target.info_version & 0xFF
     except UserLookupError:
         ctx.log(

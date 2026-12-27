@@ -15,7 +15,7 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 | 02 | WONDERTRADE | — | Reserved placeholder. The server queues and echoes 32 random bytes after `02`. The ROM does not use it. |
 | 03 | SETINFO | chunk number, chunk bytes | `03` |
 | 04 | GETINFO | target ID, chunk number | `04`, chunk bytes |
-| 05 | LISTUSERS | — | `05 count`, then one entry per ready Trainer |
+| 05 | LISTUSERS | — | `05 count`, then one entry per visible, ready Trainer |
 | 06 | BATTLEUSER | target ID | `06 00` while waiting, otherwise `06 host client` |
 | 07 | TRADEUSER | target ID | `07 00` while waiting, otherwise `07 host client` |
 | 08 | GETBATTLE | — | Reserved, currently returns unknown command |
@@ -23,10 +23,15 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 | 0A | TRADETURN | action byte | `0A FF` while waiting, otherwise `0A peer_action` |
 | 0B | SETREPLY | `00` accept, `01` reject, `02` wait | `0B 00` or `0B host client` |
 | 0C | GETINFO_VER | target ID | `0C version` |
+| 0D | MENU | — | `0D` |
+| 0E | JOIN | destination, eight digits | `0E` |
+| 0F | FINDPARTNER | — | `0F 00` while searching, otherwise `0F` and one 14-byte Trainer entry |
 
 ## Profiles and roster
 
-Server IDs are single bytes from 1 to 255. They are independent of the two-byte in-game Trainer ID. The allocator skips live IDs when it wraps. The server reserves a slot at connection and the client sends STATUS followed by four acknowledged SETINFO messages.
+Server IDs are single bytes from 1 to 255. They are independent of the two-byte in-game Trainer ID. The allocator skips live IDs when it wraps. The server reserves a slot at connection. The client sends STATUS, probes with MENU and uploads four acknowledged SETINFO messages. MENU keeps the Trainer out of the public roster during registration.
+
+Older clients skip MENU and default to the public roster. If the server answers MENU with `81 01`, the ROM asks before uploading a public profile. The single-byte probe keeps the stream aligned. Clients must wait for a successful MENU before sending JOIN.
 
 | Chunk | Bytes | Contents in order |
 | --- | --- | --- |
@@ -38,6 +43,28 @@ Server IDs are single bytes from 1 to 255. They are independent of the two-byte 
 A complete profile is **717 bytes**. Chunk 0 starts a new upload. LISTUSERS, matchmaking and GETINFO only expose complete profiles. GETINFO_VER can report a partial update. Every successful chunk advances the version by one. Compare the low byte modulo 256.
 
 Each roster entry contains a server ID, a big-endian Trainer ID and an 11-byte name. The one-byte length allows up to 18 entries, since `2 + 18 × 14 = 254`. The server returns them in connection order, including the caller. The cartridge omits its own ID, tracks the selected Trainer by server ID and shows four other Trainers per page.
+
+## Choosing a destination
+
+MENU leaves the current roster or cancels a search or pending invitation. An accepted link must finish first. JOIN requires the menu and a complete profile. Its eight digits are individual byte values `00` through `09`, in display order. Preserve leading zeroes. A trade search for `0079 1234` sends `0E 07 00 00 07 09 01 02 03 04`.
+
+| Destination | Digits | Roster and matching |
+| --- | --- | --- |
+| `01` | Eight zeroes | Public roster |
+| `03` | Room code | Roster of Trainers with this room code |
+| `06` | Link Code | One battle partner with this code |
+| `07` | Link Code | One trade partner with this code |
+
+All zeroes are valid in every destination. The destination separates public play, rooms, battles and trades. LISTUSERS returns an empty roster in the menu and during a direct match. BATTLEUSER and TRADEUSER require a shared roster. GETINFO and GETINFO_VER require either a shared roster or an accepted direct link with the target. Inaccessible IDs return the same error as unknown IDs.
+
+A room has no owner or stored record. Members remain in it after a link. The last departure removes the room. All destinations share the same pool of 18 connections.
+
+## One-to-one Link Codes
+
+1. JOIN reserves the first available search with the same activity and digits. The earlier searcher is the host. Pairing clears both codes immediately, so further players using the digits can form a separate pair.
+2. Both players poll FINDPARTNER for a Trainer entry. No invitation signal is sent. Each sees a name and Trainer ID before choosing SETREPLY with ACCEPT or REJECT. WAIT polls for the other player's decision.
+3. The second acceptance releases the host and client IDs to both participants and enables profile reads. From here the same download and turn rules apply as for invitations.
+4. The server expires an unmatched search after 60 seconds. Pairing gives both players a fresh 60 seconds to confirm. The ROM also counts down a minute while searching and about 30 seconds after accepting. Rejection, cancellation, expiry, disconnect or the end of a link returns the remaining players to the menu.
 
 ## Invitations
 
@@ -57,15 +84,16 @@ When returning to the lobby after a link, a console sends STATUS again and uploa
 
 ## Errors
 
-An error response replaces the command with `81` followed by one code. Code `00` means success internally. Timeouts and offline notices generated by the ROM are local.
+An error response replaces the command with `81` followed by one code. Code `00` means success internally. The ROM can also report a timeout locally when its own countdown runs out.
 
 | Code | Meaning |
 | --- | --- |
 | 01 | Unknown command |
-| 02 | Unknown, incomplete or disconnected Trainer |
-| 03 | Invalid profile or chunk |
+| 02 | Unknown, hidden, incomplete or disconnected Trainer |
+| 03 | Invalid profile, chunk, destination or digits |
 | 04 | Incompatible versions (reserved) |
 | 05 | Action unavailable in this session |
 | 06 | Trainer busy |
 | 07 | Invitation declined or link closed by the other Trainer |
 | 08 | Battle out of sync |
+| 09 | Link Code search or confirmation expired |

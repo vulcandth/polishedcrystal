@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from time import monotonic
 
 from ..constants import Command, Error, Reply, Signal
 from ..io import ResponseBuilder
@@ -47,8 +48,7 @@ def matchmaking_request(ctx: CommandContext, data: bytearray, *, link_type: Link
 
             battle = _current_link(ctx, requester)
             if battle is None:
-                battle = ctx.state.add_battle(uid, target_id, link_type=link_type)
-                requester.battle_id = target.battle_id = battle.battle_id
+                battle = ctx.state.pair_users(requester, target, link_type)
             elif battle.link_type != link_type:
                 return error_response(Error.BUSY)
 
@@ -65,6 +65,7 @@ def matchmaking_request(ctx: CommandContext, data: bytearray, *, link_type: Link
 def handle_set_reply(ctx: CommandContext, data: bytearray) -> bytes:
     ctx.require(data, 2)
     with ctx.state.users_lock:
+        ctx.state.expire_searches(monotonic())
         user = ctx.current_user()
         error = user.take_error()
         if error != Error.OK:
@@ -82,6 +83,11 @@ def handle_set_reply(ctx: CommandContext, data: bytearray) -> bytes:
             return _pair_response(Command.SETREPLY, None)
         if reply == Reply.ACCEPT:
             battle.accept(user.user_id)
+            if battle.accepted and user.code_deadline is not None:
+                user.code_deadline = None
+                peer = ctx.state.get_user(battle.other_user_id(user.user_id))
+                if peer is not None and peer.battle_id == battle.battle_id:
+                    peer.code_deadline = None
         return _pair_response(Command.SETREPLY, battle)
 
 
@@ -94,6 +100,8 @@ def maybe_pending_signal(ctx: CommandContext, command: Command, data: bytearray)
 
     with ctx.state.users_lock:
         user = ctx.current_user()
+        if user.lobby.direct:
+            return None  # Code matches have their own symmetric trainer card.
         battle = _current_link(ctx, user)
         if battle is None or user.user_id != battle.client_id or battle.client_accepted:
             return None

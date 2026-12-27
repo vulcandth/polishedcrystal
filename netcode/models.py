@@ -40,6 +40,24 @@ class User:
     uploaded_chunks: int = 0
     pending_error: constants.Error = constants.Error.OK
 
+    # Older clients join the public roster as soon as they upload. New
+    # clients send MENU before uploading. Codes never enter profile data.
+    lobby: constants.Lobby = constants.Lobby.PUBLIC
+    lobby_code: bytes | None = field(default=None, repr=False)
+    code_deadline: float | None = None
+
+    def leave_lobby(self) -> None:
+        self.lobby = constants.Lobby.MENU
+        self.lobby_code = None
+        self.code_deadline = None
+
+    def shares_roster(self, other: User) -> bool:
+        if self.lobby != other.lobby:
+            return False
+        if self.lobby == constants.Lobby.ROOM:
+            return self.lobby_code is not None and self.lobby_code == other.lobby_code
+        return self.lobby == constants.Lobby.PUBLIC
+
     @property
     def ready(self) -> bool:
         """Only advertise complete profiles, including both mail chunks."""

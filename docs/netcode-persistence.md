@@ -6,6 +6,8 @@ The refactored server exposes repository interfaces under `netcode.storage` so t
 
 `UserRepository` receives the entire serialized user payload (OT, nicknames, mail) as opaque byte arrays. Production backends should store these blobs in binary columns (`BYTEA`/`BLOB`) so we keep perfect parity with the Game Boy structs and avoid lossy conversions. The built-in filesystem backend persists each upload to `data/netcode/users/user_<id>.bin` (or the directory configured via `--persistence-dir`).
 
+Room membership, Link Codes and search deadlines belong to the live connection. They are absent from the serialized profile and the filesystem backend's turn logs. A restart ends all rooms and searches.
+
 ## Battle and trade logs
 
 `BattleRepository.log_event` and `TradeRepository.log_trade` are triggered whenever new battle or trade turn payloads are generated. These bytes should also be written verbatim to binary fields so investigators can replay turns later. The filesystem backend stages these logs as hex-encoded lines under `battles/battle_<id>.log` and `trades/trade_<id>.log`, while metadata goes into companion JSON files. This is intentionally simple so the feature flag can be enabled before the real database schema lands.
