@@ -5,29 +5,42 @@ from __future__ import annotations
 import argparse
 import logging
 import socket
+import sqlite3
 import threading
+import time
+from collections.abc import Sequence
 from contextlib import suppress
 from pathlib import Path
-from typing import Sequence
 
 from . import constants
-from .handlers import link as link_handlers
+from .database import Database
+from .exchange import Exchange
 from .handlers import dispatch as dispatch_command
+from .handlers import link as link_handlers
 from .handlers.base import CommandContext
 from .handlers.common import error_response
 from .io import ConnectionClosed, ensure_length
-from .models import Session
 from .metrics import MetricsRecorder, NoOpMetrics
+from .models import Session
 from .settings import Settings
 from .state import LobbyFull, ServerState
 from .storage import (
     FilesystemBattleRepository,
     FilesystemTradeRepository,
     FilesystemUserRepository,
-    FilesystemWonderTradeQueue,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _run_draws(exchange: Exchange, done: threading.Event) -> None:
+    """A slow commit or busy account site must never delay guest connections."""
+    while not done.is_set():
+        try:
+            exchange.draw()
+        except sqlite3.Error:
+            logger.error("Wonder Trade draw postponed, database unavailable")
+        done.wait(2)
 
 
 def serve(
@@ -49,6 +62,10 @@ def serve(
         settings.port = port
     if state is None:
         state = ServerState()
+    if settings.database:
+        from .secure import check_support
+        check_support()
+        state.exchange = Exchange(Database(settings.database))
     _configure_persistence(state, settings)
     metrics = metrics or NoOpMetrics()
 
@@ -59,15 +76,21 @@ def serve(
     server_sock.listen(settings.backlog)
     server_sock.settimeout(1.0)
     logger.info("Polished Online server listening on %s:%s", settings.host, settings.port)
-    if ready_event is not None:
-        ready_event.set()
-
     workers: list[ClientWorker] = []
+    done = threading.Event()
+    draw_worker = None
+    if state.exchange is not None:
+        draw_worker = threading.Thread(
+            target=_run_draws, args=(state.exchange, done), name="Wonder Trade"
+        )
+        draw_worker.start()
     try:
+        if ready_event is not None:
+            ready_event.set()
         while stop_event is None or not stop_event.is_set():
             try:
                 client_sock, client_address = server_sock.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except OSError:
                 break
@@ -85,23 +108,27 @@ def serve(
     except KeyboardInterrupt:
         logger.info("Shutting down server")
     finally:
+        done.set()
         server_sock.close()
         for worker in workers:
             worker.stop()
         for worker in workers:
             worker.join(timeout=1.0)
+        if draw_worker is not None:
+            draw_worker.join()
 
 
 class ClientWorker(threading.Thread):
     """Dedicated thread that processes a single client connection."""
 
-    def __init__(self, *, state: ServerState, settings: Settings, sock: socket.socket, address, metrics: MetricsRecorder) -> None:
+    def __init__(self, *, state: ServerState, settings: Settings, sock: socket.socket, address,
+                 metrics: MetricsRecorder) -> None:
         super().__init__(daemon=True)
         self.state = state
         self.settings = settings
         self.sock = sock
         self.address = address
-        self.session = Session(sock=sock)
+        self.session = Session(sock=sock, peer_ip=address[0])
         self.metrics = metrics
         peer = self._format_peer(address)
         self.logger = logging.LoggerAdapter(logger, {"peer": peer})
@@ -136,6 +163,7 @@ class ClientWorker(threading.Thread):
         self.logger.info("Client connected", extra={"user_id": user.user_id})
 
         try:
+            last_command = time.monotonic()
             while True:
                 frame = bytearray()
                 try:
@@ -144,10 +172,12 @@ class ClientWorker(threading.Thread):
                     # Allow thinking time, but don't hold a slot indefinitely
                     # for a connection that never finished registration.
                     self.metrics.incr("connections.timeout")
-                    if not user.ready:
+                    if (not user.ready and
+                            (self.session.challenge is None or time.monotonic() - last_command >= 600)):
                         raise ConnectionClosed("incomplete registration")
                     self.logger.debug("Client read timed out; continuing")
                     continue
+                last_command = time.monotonic()
                 command_value = frame[0]
                 try:
                     command = constants.Command(command_value)
@@ -209,12 +239,13 @@ class ClientWorker(threading.Thread):
         try:
             host, port = address
             return f"{host}:{port}"
-        except Exception:  # pragma: no cover - defensive guard
+        except (TypeError, ValueError):  # pragma: no cover - non-IP peer
             return str(address)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the Polished Online netcode server")
+    parser.add_argument("--database", help="Enable the direct Trade Corner with this SQLite file")
     parser.add_argument("--host", default=None, help="Interface to bind (overrides env/Settings)")
     parser.add_argument("--port", type=int, default=None, help="TCP port to bind (overrides env/Settings)")
     parser.add_argument("--log-level", default=None, help="Python logging level")
@@ -229,6 +260,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = Settings.from_env()
     settings.apply_cli_overrides(
         host=args.host,
+        database=args.database,
         port=args.port,
         log_level=args.log_level,
         enable_persistence=args.enable_persistence,
@@ -247,7 +279,6 @@ def _configure_persistence(state: ServerState, settings: Settings) -> None:
     user_root = root / "users"
     battle_root = root / "battles"
     trade_root = root / "trades"
-    queue_path = root / "wondertrade.queue"
 
     if state.user_repository is None:
         state.user_repository = FilesystemUserRepository(user_root)
@@ -255,8 +286,6 @@ def _configure_persistence(state: ServerState, settings: Settings) -> None:
         state.battle_repository = FilesystemBattleRepository(battle_root)
     if state.trade_repository is None:
         state.trade_repository = FilesystemTradeRepository(trade_root)
-    if state.wonder_trade_queue is None:
-        state.wonder_trade_queue = FilesystemWonderTradeQueue(queue_path)
 
 
 if __name__ == "__main__":  # pragma: no cover

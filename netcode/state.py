@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from threading import RLock
-from typing import Callable, Dict, Iterable, Optional
+from typing import TYPE_CHECKING
 
 from .constants import CODE_TIMEOUT, MAX_USERS, Error, Lobby
 from .models import Battle, LinkType, Session, User
-from .storage import BattleRepository, TradeRepository, UserRepository, WonderTradeQueue
+from .storage import BattleRepository, TradeRepository, UserRepository
+
+if TYPE_CHECKING:
+    from .exchange import Exchange
 
 UserFactory = Callable[[int], User]
 BattleFactory = Callable[[int, int, int, LinkType], Battle]
@@ -22,21 +26,21 @@ class LobbyFull(Exception):
 class ServerState:
     """Owns users, battles, sessions, and helper locks."""
 
-    users: Dict[int, User] = field(default_factory=dict)
-    battles: Dict[int, Battle] = field(default_factory=dict)
-    sessions: Dict[int, Session] = field(default_factory=dict)
+    users: dict[int, User] = field(default_factory=dict)
+    battles: dict[int, Battle] = field(default_factory=dict)
+    sessions: dict[int, Session] = field(default_factory=dict)
     _next_user_id: int = 1
     _next_battle_id: int = 1
     users_lock: RLock = field(default_factory=RLock, repr=False)
     battles_lock: RLock = field(default_factory=RLock, repr=False)
-    user_factory: Optional[UserFactory] = None
-    battle_factory: Optional[BattleFactory] = None
-    user_repository: Optional[UserRepository] = None
-    battle_repository: Optional[BattleRepository] = None
-    trade_repository: Optional[TradeRepository] = None
-    wonder_trade_queue: Optional[WonderTradeQueue] = None
+    user_factory: UserFactory | None = None
+    battle_factory: BattleFactory | None = None
+    user_repository: UserRepository | None = None
+    battle_repository: BattleRepository | None = None
+    trade_repository: TradeRepository | None = None
+    exchange: Exchange | None = None
 
-    def add_user(self, *, factory: Optional[UserFactory] = None) -> User:
+    def add_user(self, *, factory: UserFactory | None = None) -> User:
         creator = factory or self.user_factory or (lambda user_id: User(user_id))
         with self.users_lock:
             if len(self.users) >= MAX_USERS:
@@ -65,7 +69,7 @@ class ServerState:
         if self.user_repository is not None:
             self.user_repository.delete(user_id)
 
-    def get_user(self, user_id: int) -> Optional[User]:
+    def get_user(self, user_id: int) -> User | None:
         return self.users.get(user_id)
 
     def iter_users(self, *, connected_only: bool = False) -> Iterable[User]:
@@ -80,9 +84,9 @@ class ServerState:
         client_id: int,
         *,
         link_type: LinkType = LinkType.BATTLE,
-        factory: Optional[BattleFactory] = None,
+        factory: BattleFactory | None = None,
     ) -> Battle:
-        creator = factory or self.battle_factory or (lambda bid, h, c, link_type=LinkType.BATTLE: Battle(bid, h, c, link_type=link_type))
+        creator = factory or self.battle_factory or Battle
         with self.battles_lock:
             battle_id = self._next_battle_id
             self._next_battle_id += 1
@@ -139,7 +143,7 @@ class ServerState:
                 self.end_link(user, Error.TIMEOUT)
                 user.pending_error = Error.TIMEOUT
 
-    def get_battle(self, battle_id: int) -> Optional[Battle]:
+    def get_battle(self, battle_id: int) -> Battle | None:
         return self.battles.get(battle_id)
 
     def cleanup_battle(self, battle_id: int) -> None:
@@ -154,7 +158,7 @@ class ServerState:
         with self.users_lock:
             self.sessions[session.user_id] = session
 
-    def get_session(self, user_id: int) -> Optional[Session]:
+    def get_session(self, user_id: int) -> Session | None:
         return self.sessions.get(user_id)
 
     def detach_session(self, user_id: int) -> None:
@@ -209,10 +213,6 @@ class ServerState:
     def record_trade_event(self, battle_id: int, payload: bytes) -> None:
         if self.trade_repository is not None:
             self.trade_repository.log_trade(battle_id, payload)
-
-    def enqueue_wonder_trade(self, blob: bytes) -> None:
-        if self.wonder_trade_queue is not None:
-            self.wonder_trade_queue.enqueue(blob)
 
     def _persist_user(self, user: User) -> None:
         if self.user_repository is not None:

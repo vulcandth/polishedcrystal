@@ -44,6 +44,8 @@ class Command(IntEnum):
     MENU = 0x0D
     JOIN = 0x0E
     FINDPARTNER = 0x0F
+    CORNER = 0x10
+    SECURE = 0x11
 
 
 @unique
@@ -87,3 +89,10 @@ class Error(IntEnum):
     REJECTED = 0x07
     DESYNCED = 0x08
     TIMEOUT = 0x09
+    WRONG_SAVE = 0x10
+    STALE_TICKET = 0x11
+    UNTRADEABLE = 0x12
+    OFFER_GONE = 0x13
+    NO_SPACE = 0x14
+    SERVICE_UNAVAILABLE = 0x15
+    SLOW_DOWN = 0x17

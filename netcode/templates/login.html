@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create an account" if register else "Sign in" }}{% endblock %}
+{% block content %}
+<div class="front">
+  <section class="intro">
+    <img class="phone" src="{{ url_for('static', filename='adapter.svg') }}" width="264" height="168" alt="">
+    <h1>Trade Corner</h1>
+    <p>Pair your game, then check on a Wonder Trade or a GTS deposit from anywhere.</p>
+  </section>
+  <section class="panel login">
+    <h2>{{ "Create an account" if register else "Trainer sign-in" }}</h2>
+    <form class="body" method="post" action="{{ '/register' if register else '/login' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="{{ username }}" required
+             autocomplete="username" minlength="3" maxlength="24" autocapitalize="none" spellcheck="false"
+             pattern="[A-Za-z0-9_\-]{3,24}" {% if register %}aria-describedby="user-help"{% endif %}>
+      {% if register %}<small id="user-help">3–24 letters, numbers, hyphens or underscores.</small>{% endif %}
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" minlength="15" maxlength="128" required
+             autocomplete="{{ 'new-password' if register else 'current-password' }}"
+             {% if register %}aria-describedby="pass-help"{% endif %}>
+      {% if register %}<small id="pass-help">Use 15–128 characters. Keep a copy in your password manager.</small>{% endif %}
+      <button class="primary">{{ "Create account" if register else "Sign in" }}</button>
+      <p class="swap">
+        {% if register %}Already registered? <a href="/">Sign in</a>
+        {% else %}New Trainer? <a href="/register">Create an account</a>{% endif %}
+      </p>
+    </form>
+  </section>
+</div>
+<p class="foot">You can battle and trade with friends in-game without signing in.</p>
+{% endblock %}

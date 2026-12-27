@@ -6,7 +6,6 @@ from netcode.storage import (
     InMemoryBattleRepository,
     InMemoryTradeRepository,
     InMemoryUserRepository,
-    InMemoryWonderTradeQueue,
 )
 
 
@@ -61,12 +60,8 @@ def test_battle_and_trade_logging():
     assert trade_repo.logs[battle.battle_id] == [b"trade"]
 
 
-def test_wonder_trade_queue_hooks():
-    queue = InMemoryWonderTradeQueue()
-    state = ServerState(wonder_trade_queue=queue)
-    blob = b"partydata"
-    state.enqueue_wonder_trade(blob)
-    assert queue.dequeue() == blob
+def test_default_server_does_not_enable_trade_corner():
+    assert ServerState().exchange is None
 
 
 def test_handle_disconnect_releases_battle_and_session():

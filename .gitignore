@@ -67,3 +67,12 @@ bank_ends.txt
 # local tools
 rgbds/
 deploy.sh
+
+# Private Polished Online credentials and SQLite sidecars
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.key
+*.pem
+/data/netcode/

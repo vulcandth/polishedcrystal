@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from threading import Lock
-from collections import deque
 from dataclasses import dataclass, field
-from typing import Deque, Dict, Optional, Protocol
+from pathlib import Path
+from typing import Protocol
 
 from .models import Battle, User
 
@@ -30,15 +28,9 @@ class TradeRepository(Protocol):
     def log_trade(self, battle_id: int, payload: bytes) -> None: ...
 
 
-class WonderTradeQueue(Protocol):
-    def enqueue(self, blob: bytes) -> None: ...
-
-    def dequeue(self) -> Optional[bytes]: ...
-
-
 @dataclass
 class InMemoryUserRepository(UserRepository):
-    users: Dict[int, User] = field(default_factory=dict)
+    users: dict[int, User] = field(default_factory=dict)
 
     def save(self, user: User) -> None:
         self.users[user.user_id] = user
@@ -49,8 +41,8 @@ class InMemoryUserRepository(UserRepository):
 
 @dataclass
 class InMemoryBattleRepository(BattleRepository):
-    battles: Dict[int, Battle] = field(default_factory=dict)
-    events: Dict[int, list[bytes]] = field(default_factory=dict)
+    battles: dict[int, Battle] = field(default_factory=dict)
+    events: dict[int, list[bytes]] = field(default_factory=dict)
 
     def save(self, battle: Battle) -> None:
         self.battles[battle.battle_id] = battle
@@ -65,23 +57,10 @@ class InMemoryBattleRepository(BattleRepository):
 
 @dataclass
 class InMemoryTradeRepository(TradeRepository):
-    logs: Dict[int, list[bytes]] = field(default_factory=dict)
+    logs: dict[int, list[bytes]] = field(default_factory=dict)
 
     def log_trade(self, battle_id: int, payload: bytes) -> None:
         self.logs.setdefault(battle_id, []).append(payload)
-
-
-@dataclass
-class InMemoryWonderTradeQueue(WonderTradeQueue):
-    queue: Deque[bytes] = field(default_factory=deque)
-
-    def enqueue(self, blob: bytes) -> None:
-        self.queue.append(blob)
-
-    def dequeue(self) -> Optional[bytes]:
-        if not self.queue:
-            return None
-        return self.queue.popleft()
 
 
 @dataclass
@@ -155,34 +134,3 @@ class FilesystemTradeRepository(TradeRepository):
         with self._log_path(battle_id).open("ab") as handle:
             handle.write(payload.hex().encode("ascii"))
             handle.write(b"\n")
-
-
-@dataclass
-class FilesystemWonderTradeQueue(WonderTradeQueue):
-    path: Path
-    lock: Lock = field(default_factory=Lock, repr=False)
-
-    def __post_init__(self) -> None:
-        self.path = Path(self.path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        if not self.path.exists():
-            self.path.write_bytes(b"")
-
-    def enqueue(self, blob: bytes) -> None:
-        data = len(blob).to_bytes(2, "big") + blob
-        with self.lock:
-            with self.path.open("ab") as handle:
-                handle.write(data)
-
-    def dequeue(self) -> Optional[bytes]:
-        with self.lock:
-            data = self.path.read_bytes()
-            if len(data) < 2:
-                return None
-            length = int.from_bytes(data[:2], "big")
-            if len(data) < 2 + length:
-                return None
-            payload = data[2 : 2 + length]
-            remainder = data[2 + length :]
-            self.path.write_bytes(remainder)
-            return bytes(payload)

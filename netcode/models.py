@@ -6,9 +6,14 @@ import secrets
 from dataclasses import dataclass, field
 from enum import Enum
 from threading import RLock
-from typing import ByteString, Optional
+from typing import TYPE_CHECKING
 
 from . import constants, serialization
+
+if TYPE_CHECKING:
+    import socket
+
+    from .handlers.corner import Visit
 
 
 class LinkType(Enum):
@@ -79,7 +84,7 @@ class User:
             return packet.pack(self.mail[:serialization.MAIL_SPLIT])
         return packet.pack(self.mail[serialization.MAIL_SPLIT:])
 
-    def apply_chunk(self, chunk_id: int, payload: ByteString) -> None:
+    def apply_chunk(self, chunk_id: int, payload: bytes | bytearray | memoryview) -> None:
         """Validate before changing a profile or advancing its version."""
         packet = serialization.user_chunk(chunk_id)
         if len(payload) != packet.size:
@@ -245,7 +250,10 @@ class Battle:
 class Session:
     """Wraps the transport socket plus bookkeeping for a single client."""
 
-    sock: object
-    user_id: Optional[int] = None
+    sock: socket.socket | None
+    user_id: int | None = None
     recv_buffer: bytearray = field(default_factory=bytearray)
     send_buffer: bytearray = field(default_factory=bytearray)
+    peer_ip: str = ""
+    challenge: bytes | None = field(default=None, repr=False)
+    visit: Visit | None = field(default=None, repr=False)

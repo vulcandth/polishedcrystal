@@ -21,6 +21,7 @@ def handle_menu(ctx: CommandContext, data: bytearray) -> bytes:
             return error_response(Error.BUSY)
         ctx.state.end_link(user, Error.REJECTED)
         user.leave_lobby()
+        ctx.session.challenge = ctx.session.visit = None
         user.pending_error = Error.OK
     return ResponseBuilder(Command.MENU).build()
 
@@ -45,6 +46,7 @@ def handle_join(ctx: CommandContext, data: bytearray) -> bytes:
             return error_response(Error.BUSY)
         if not user.ready:
             return error_response(Error.BAD_INFO)
+        ctx.session.challenge = ctx.session.visit = None
         ctx.state.join_lobby(user, lobby, digits, now)
     return ResponseBuilder(Command.JOIN).build()
 

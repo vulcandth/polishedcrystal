@@ -7,7 +7,7 @@ import socket
 from dataclasses import dataclass
 
 from .. import constants
-from ..io import ConnectionClosed, ensure_length, DEFAULT_CHUNK_SIZE
+from ..io import DEFAULT_CHUNK_SIZE, ConnectionClosed, ensure_length
 from ..models import Session, User
 from ..settings import Settings
 from ..state import ServerState
@@ -18,7 +18,7 @@ class CommandContext:
     state: ServerState
     session: Session
     settings: Settings
-    logger: logging.Logger
+    logger: logging.Logger | logging.LoggerAdapter
     chunk_size: int = DEFAULT_CHUNK_SIZE
 
     def require(self, data: bytearray, length: int) -> None:
@@ -43,7 +43,7 @@ class CommandContext:
         level: int,
         message: str,
         *,
-        command: constants.Command | None = None,
+        command: constants.Command | str | None = None,
         battle_id: int | None = None,
         **extra,
     ) -> None:

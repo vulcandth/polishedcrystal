@@ -7,7 +7,6 @@ from netcode.storage import (
     FilesystemBattleRepository,
     FilesystemTradeRepository,
     FilesystemUserRepository,
-    FilesystemWonderTradeQueue,
 )
 
 
@@ -52,8 +51,11 @@ def test_filesystem_trade_repository_logs(tmp_path):
     assert log_path.read_text().strip() == "aa"
 
 
-def test_filesystem_wondertrade_queue_roundtrip(tmp_path):
-    queue = FilesystemWonderTradeQueue(tmp_path / "queue.bin")
-    queue.enqueue(b"hello")
-    assert queue.dequeue() == b"hello"
-    assert queue.dequeue() is None
+def test_filesystem_log_option_is_separate_from_trade_corner(tmp_path):
+    from netcode.server import ServerState, Settings, _configure_persistence
+
+    state = ServerState()
+    _configure_persistence(state, Settings(enable_persistence=True, persistence_dir=str(tmp_path)))
+    assert state.exchange is None
+    assert not list(tmp_path.glob("*.sqlite*"))
+    assert not (tmp_path / "wondertrade.queue").exists()

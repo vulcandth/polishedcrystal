@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Expired form{% endblock %}
+{% block content %}
+<section class="panel login">
+  <h2>That form expired</h2>
+  <div class="body">
+    <p>Your account and trades are unchanged.</p>
+    <a href="{{ url_for('index') }}">Return to Trade Corner</a>
+  </div>
+</section>
+{% endblock %}

@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Callable, Dict
+from collections.abc import Callable
 
 from .. import constants
-from . import battle, info, link, lists, lobby, trade
+from . import battle, corner, info, link, lists, lobby, trade
 from .base import CommandContext
 from .common import error_response
 
 Handler = Callable[[CommandContext, bytearray], bytes | None]
 
 
-COMMAND_HANDLERS: Dict[constants.Command, Handler] = {
+COMMAND_HANDLERS: dict[constants.Command, Handler] = {
     constants.Command.DISCONNECT: info.handle_disconnect,
     constants.Command.STATUS: info.handle_status,
-    constants.Command.WONDERTRADE: trade.handle_wonder_trade,
     constants.Command.SETINFO: info.handle_setinfo,
     constants.Command.GETINFO: info.handle_getinfo,
     constants.Command.LISTUSERS: lists.handle_list_users,
@@ -28,6 +27,8 @@ COMMAND_HANDLERS: Dict[constants.Command, Handler] = {
     constants.Command.MENU: lobby.handle_menu,
     constants.Command.JOIN: lobby.handle_join,
     constants.Command.FINDPARTNER: lobby.handle_find_partner,
+    constants.Command.CORNER: corner.handle_corner,
+    constants.Command.SECURE: corner.handle_secure,
 }
 
 
@@ -40,8 +41,9 @@ def dispatch(command: constants.Command, ctx: CommandContext, data: bytearray) -
 
 __all__ = [
     "COMMAND_HANDLERS",
-    "dispatch",
     "battle",
+    "corner",
+    "dispatch",
     "info",
     "link",
     "lists",

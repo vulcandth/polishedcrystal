@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 from . import constants
 
@@ -21,9 +22,10 @@ class Settings:
     client_timeout: float = 30.0
     enable_persistence: bool = False
     persistence_dir: str | None = None
+    database: str | None = None
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
+    def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         env = env or os.environ
         kw: dict[str, Any] = {}
         if f"{ENV_PREFIX}HOST" in env:
@@ -42,6 +44,8 @@ class Settings:
             kw["enable_persistence"] = env[f"{ENV_PREFIX}ENABLE_PERSISTENCE"].lower() in {"1", "true", "yes", "on"}
         if f"{ENV_PREFIX}PERSISTENCE_DIR" in env:
             kw["persistence_dir"] = env[f"{ENV_PREFIX}PERSISTENCE_DIR"]
+        if value := env.get(ENV_PREFIX + "DATABASE"):
+            kw["database"] = value
         return cls(**kw)
 
     def apply_cli_overrides(
@@ -52,6 +56,7 @@ class Settings:
         log_level: str | None = None,
         enable_persistence: bool | None = None,
         persistence_dir: str | None = None,
+        database: str | None = None,
     ) -> None:
         if host is not None:
             self.host = host
@@ -63,3 +68,5 @@ class Settings:
             self.enable_persistence = enable_persistence
         if persistence_dir is not None:
             self.persistence_dir = persistence_dir
+        if database is not None:
+            self.database = database

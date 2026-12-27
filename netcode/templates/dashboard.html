@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard" data-version="{{ info.version }}">
+  <div class="identity">
+    <h1>Trade Corner</h1>
+    <p>{{ g.user.username }} <span class="number">№{{ "%05d"|format(g.user.id) }}</span></p>
+  </div>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <div class="panels{% if info.paired and not groups %} paired{% endif %}">
+    <section class="panel">
+      <h2>Game Boy <span class="light{% if info.paired %} live{% endif %}">{{ "Paired" if info.paired else "Unpaired" }}</span></h2>
+      <div class="body">
+      {% if groups and info.expires %}
+        <div id="setup" data-lifetime="{{ lifetime }}">
+          <h3>One-time key</h3>
+          <p>Choose <strong>Trade Corner</strong> in-game. Enter each row in order, then press <strong>Start</strong>.</p>
+          <div class="passkey" aria-label="Pairing key">
+            {% for group in groups %}<code>{{ group }}</code>{% endfor %}
+          </div>
+          <p class="expiry">Keep this key private. <span id="timer">10 minutes left</span></p>
+        </div>
+      {% else %}
+        <img class="spot" src="{{ url_for('static', filename='adapter.svg') }}" width="176" height="112" alt="">
+        {% if info.paired %}
+          <h3>Save linked</h3>
+          <p>Open Trade Corner in-game to reconnect automatically. Keep your latest save private.</p>
+        {% else %}
+          <h3>{{ "Reconnect your save" if info.state != 'idle' else "Pair your save" }}</h3>
+          <p>Go to the right-hand desk upstairs in a Pokémon Center and open <strong>Trade Corner</strong>.</p>
+        {% endif %}
+      {% endif %}
+      {% if not info.paired or info.expires %}
+        <form method="post" action="{{ url_for('issue') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="primary">{{ "Replace key" if info.expires else "Get pairing key" }}</button>
+        </form>
+      {% endif %}
+      {% if info.paired or info.expires %}
+        <details>
+          <summary>{{ "Revoke pairing" if info.paired else "Cancel pairing key" }}</summary>
+          <form method="post" action="{{ url_for('revoke') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <p>All pairing keys will stop working. Your deposit stays safe. Use the same save to pair again.</p>
+            <button class="danger" name="confirm" value="yes">Confirm revocation</button>
+          </form>
+        </details>
+      {% endif %}
+      </div>
+    </section>
+
+    <section class="panel current">
+      <h2>Current trade</h2>
+      <div class="body trade">
+        <img class="spot" src="{{ url_for('static', filename='letter.svg') }}" width="176" height="112" alt="">
+        {% if info.mode %}<span class="type">{{ info.mode }}</span>{% endif %}
+        <h3>{{ info.title }}</h3>
+        {% if info.offered %}
+        <dl>
+          <div><dt>Deposited</dt><dd>{{ info.offered }} <span>Lv. {{ info.level }}</span></dd></div>
+          <div><dt>Wanted</dt><dd>{{ info.wanted }}</dd></div>
+        </dl>
+        {% endif %}
+        <p>{{ info.hint }}</p>
+      </div>
+    </section>
+  </div>
+  <p id="poll" class="foot" role="status">The page updates automatically. Collect or cancel in-game.</p>
+</div>
+<script src="{{ url_for('static', filename='status.js') }}" defer></script>
+{% endblock %}
