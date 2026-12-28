@@ -9,12 +9,14 @@ from netcode import accounts, activity, portal
 from netcode.constants import Error
 from netcode.database import Database
 from netcode.exchange import (
+    BROWSE,
     COLLECT,
     DEPOSIT,
     DEPOSITED,
     EMPTY,
     LISTING,
     MATCHED,
+    PAGE_HEADER,
     RECEIVED,
     RETURNED,
     SEARCH,
@@ -62,7 +64,8 @@ def issue(client):
 
 
 @pytest.mark.parametrize("outcome", [MATCHED, RETURNED], ids=["accepted", "taken-during-save"])
-def test_gts_search_completes_in_one_visit_while_owner_is_offline(site, tmp_path, outcome):
+@pytest.mark.parametrize("source", [Action.SEARCH, Action.BROWSE], ids=["search", "browse"])
+def test_accept_listing_in_one_visit_while_owner_is_offline(site, tmp_path, outcome, source):
     db, app = site
     browser = app.test_client()
     register(browser)
@@ -76,8 +79,13 @@ def test_gts_search_completes_in_one_visit_while_owner_is_offline(site, tmp_path
         game = Game(sock, issue(browser))
         tag, device = game.login(user)
         assert game.sync(user) == bytes(8)
-        listing = game.exchange(Action.SEARCH, SEARCH.pack(16, ANY, EMPTY))
-        target, _ = LISTING.unpack(listing)
+        if source == Action.BROWSE:
+            page = game.exchange(source, BROWSE.pack(1))
+            assert PAGE_HEADER.unpack_from(page) == (1, 1, 1)
+            target, _ = LISTING.unpack_from(page, PAGE_HEADER.size)
+        else:
+            listing = game.exchange(source, SEARCH.pack(16, ANY, EMPTY))
+            target, _ = LISTING.unpack(listing)
         assert target == owner.ticket
         ticket = game.exchange(Action.DEPOSIT, DEPOSIT.pack(0, 16, ANY, target) + outgoing)
         remove(user)
@@ -111,6 +119,20 @@ def test_gts_search_completes_in_one_visit_while_owner_is_offline(site, tmp_path
 
     assert desk.sync(*owner.args, DEPOSITED, owner.ticket)[0] == MATCHED
     assert desk.collect(*owner.args, owner.ticket, 0) == bytes([MATCHED]) + owner_delivery
+
+
+@pytest.mark.parametrize("body", [b"", b"\x01", BROWSE.pack(0), BROWSE.pack(1) + b"extra"])
+def test_invalid_browse_request_leaves_no_deposit(site, body):
+    db, app = site
+    browser = app.test_client()
+    register(browser)
+    user = trainer(1)
+    with direct(db) as (settings, _), _connect_client(settings)[0] as sock:
+        game = Game(sock, issue(browser))
+        game.login(user)
+        game.sync(user)
+        game.exchange(Action.BROWSE, body, Error.BAD_INFO)
+    assert browser.get("/status").json["state"] == "idle"
 
 
 def test_signup_signin_signout_and_disable(site):

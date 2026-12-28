@@ -842,7 +842,18 @@ wTC_SealedLength:: db
 wTC_SIV:: ds 16
 wTC_Plain::
 wTC_Header:: ds 24
-wTC_Body:: ds 88
+wTC_Body::
+UNION
+	ds 88
+NEXTU
+; Browse in place. No other record is sent until a page change or a trade.
+	ds 1 ; reply status
+wTC_Page:: dw
+wTC_Pages:: dw
+wTC_RowCount:: db
+wTC_Listings:: ds TC_PAGE_SIZE * TC_LISTING_SIZE
+wTC_PageEnd::
+ENDU
 wTC_BufferEnd::
 assert wTC_BufferEnd - wTC_SIV == 128
 NEXTU
@@ -875,7 +886,11 @@ wTC_Selection:: db
 wTC_Help:: dw
 wTC_Slot:: db
 wTC_Action:: db
+UNION
 wTC_Dex:: dw ; zero-based index in AlphabeticalPokedexOrder
+NEXTU
+wTC_BrowseRow:: db ; kept across the party and confirmation menus
+ENDU
 wTC_Request::
 wTC_Wanted:: dw
 wTC_Preference:: db

@@ -8,6 +8,7 @@ DEF TC_RECEIPT  EQU 3
 DEF TC_DEPOSIT  EQU 4
 DEF TC_SEARCH_GTS EQU 5
 DEF TC_COLLECT  EQU 6
+DEF TC_BROWSE_GTS EQU 7
 DEF TC_PREFIX   EQU 1 + 8 + 1
 DEF TC_HEADER   EQU 24
 DEF TC_MAX_BODY EQU 88
@@ -58,6 +59,7 @@ TC_Exchange:
 	jmp nz, PO_ProfileError
 	ret
 .invalid
+TC_BadReply:
 	; Corrupted replies must not prompt a player to replace the pairing.
 	ld a, PO_ERROR_BAD_RECORD
 	jmp PO_ProfileError

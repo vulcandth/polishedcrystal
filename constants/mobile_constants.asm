@@ -79,6 +79,10 @@ assert PO_MAX_USERS + PO_PAGE_SIZE <= $ff
 assert 4 + PO_PAGE_SIZE * PO_USER_SIZE <= $ff
 DEF PO_CODE_LENGTH EQU 8 ; numeric digits, including leading zeroes
 
+; One GTS Browse screen fits in a single Trade Corner reply.
+DEF TC_PAGE_SIZE EQU 4
+DEF TC_LISTING_SIZE EQU 8 + 7 ; listing ticket and card
+
 ; SETINFO advances the peer's profile version once per acknowledged chunk.
 DEF PO_PROFILE_CHUNKS EQU 4
 ; The upper nybble of BATTLETURN counts consumed random bytes.

@@ -70,10 +70,13 @@ To reproduce the timings, measure elapsed display dots from `TC_Seal` to `PO_Exc
 | 04 | DEPOSIT | zero-based slot (1), query (11), record (70) | ticket (8) |
 | 05 | SEARCH | query (11) | listing cursor (8), card (7), all zero for no result |
 | 06 | COLLECT | ticket (8), withdraw flag (1) | disposition (1), record (70) |
+| 07 | BROWSE | page number (2, starting at 1) | page (2), page count (2), row count (1), four listing slots (15 each) |
 
 A summary is the low species byte, OT ID (2), DVs (3), personality and form (2, including the extended species bit), and current HP (2). Only DEPOSIT sends a complete Pokémon, comprising the 48-byte party struct, 11-byte nickname and 11-byte OT field. The last three OT bytes are game metadata. The authenticated snapshot is independent of SETINFO and contains no party mail.
 
-A query is a two-byte species, a gender preference and an eight-byte cursor. Zero species and zero cursor mean Wonder Trade. A nonzero species and zero cursor create a GTS request. SEARCH returns a specific listing. Send its cursor with DEPOSIT to select exactly that offer. A card contains offered species (2), gender (1), level (1), requested species (2) and preference (1). Gender values are 0 for either, 1 for male, 2 for female and 3 for genderless. A listing cursor cannot be used as another account's pickup authorization.
+A query is a two-byte species, a gender preference and an eight-byte cursor. Zero species and zero cursor mean Wonder Trade. A nonzero species and zero cursor create a GTS request. SEARCH and BROWSE return specific listings. Send the selected cursor with DEPOSIT to accept that exact offer. For BROWSE use the offered species and preference 0, including for genderless Pokémon. A card contains offered species (2), gender (1), level (1), requested species (2) and preference (1). Gender values are 0 for either, 1 for male, 2 for female and 3 for genderless. A listing cursor cannot be used as another account's pickup authorization.
+
+BROWSE uses the same eligible listings and newest-first order as the website, excluding the requesting account. Each slot contains an eight-byte listing cursor and a seven-byte card. The 65-byte result is fixed in size. Unused slots are zero-filled. An empty board returns page 1 of 1 and zero rows. Each request reads a fresh snapshot and clamps a page beyond the end to the last available page. Page zero is invalid. The game can move among the four rows without another request.
 
 ## Save and retry
 
@@ -87,6 +90,6 @@ The v3.3.0 save layout is unchanged. The credential and counter use 20 reserved 
 
 DEPOSIT stages a copy. The game removes the slot, saves phase 1 and sends RECEIPT before matching can begin. A reciprocal GTS match writes both outcomes atomically. If a selected listing disappears during the local save, the game can recover its original deposit. A concurrent cancellation can never change a matched result. COLLECT marks an immutable delivery as fetched, keeping it available until the game saves phase 2 and acknowledges. A stale receipt, missing slot, mismatched owner or full party cannot authorize a new delivery.
 
-When the DEPOSIT query names a SEARCH result, the responder sends COLLECT with the new ticket and withdraw flag 0 on the same connection after the phase 1 reply. A match plays the full animation. A returned offer restores the original Pokémon without trade evolution. Both use the same phase 2 acknowledgment as a later pickup. The listing owner's receipt stays independent. A deposit without a listing cursor and Online Wonder both use a later visit for collection.
+When the DEPOSIT query names a SEARCH or BROWSE result, the responder sends COLLECT with the new ticket and withdraw flag 0 on the same connection after the phase 1 reply. A match plays the full animation. A returned offer restores the original Pokémon without trade evolution. Both use the same phase 2 acknowledgment as a later pickup. The listing owner's receipt stays independent. A deposit without a listing cursor and Online Wonder both use a later visit for collection.
 
 The additional error codes are `10` wrong save, `11` stale receipt, `12` ineligible Pokémon, `13` listing changed, `14` full party and `15` service unavailable. An unrecognized or expired credential returns generic `81 05`. Invalid, malformed or out-of-order records end the authenticated context.

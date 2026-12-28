@@ -17,7 +17,7 @@ Live trades, battles, Link Codes and private rooms are still upstairs at Pokémo
 
 Choose **GTS listings** on the server’s website. **You get** is the Pokémon on offer. **You give** is what the other Trainer wants. Type part of either name or use both fields together. Choose a gender for the Pokémon you’ll receive and sort by level or listing age. **Next** and **Previous** keep your filters. You can share the filtered URL.
 
-To accept an offer, choose **Trade Corner GTS → GTS Search** at Teala’s desk and look up the species under **You get**. Check both sides again. The site refreshes every 15 seconds and another player can match the offer in the meantime.
+At Teala’s desk, choose **Trade Corner GTS → GTS Browse** to see the same open offers, newest first. To find a particular species, use **GTS Search** and look up the Pokémon under **You get**. Check both sides before trading. The site refreshes every 15 seconds and another player can match the offer in the meantime.
 
 ![Filtering GTS listings by the Pokémon you can give](../screenshots/online-gts.png)
 
@@ -53,14 +53,17 @@ The account supports one linked save, one current credential and one outstanding
 
 For **Online Wonder**, choose one party member. The server shuffles eligible deposits from different accounts once both have waited at least 30 seconds. The result stays a surprise until pickup.
 
-For **Trade Corner GTS**, choose one of two options.
+Choose **Trade Corner GTS** to post a listing, search for a species, or browse all offers.
 
 - **GTS Deposit** — Pick your outgoing Pokémon first. It appears beside **Have**. Select the species you want in return, then choose **Either**, **Male** or **Female** when available. Teala holds your deposit while the server looks for a matching offer. You can go offline. Once it matches, return to Teala to collect.
-- **GTS Search** — Select the species you want to receive. Each listing shows what you **Get** and what you must **Give**. Press **Right** for the next offer, **A** to select it or **B** to go back. Pick a matching party member and confirm **Save and trade?** to exchange both Pokémon in the same visit. The original Trainer can be offline.
+- **GTS Search** — Select the species you want to receive and a gender if available. Press **Right** to see the next matching offer.
+- **GTS Browse** — See open offers from other Trainers, newest first, four per page. Each Pokémon’s level appears beside its name. The **Give** line underneath shows what the other Trainer wants. Press **Up** or **Down** to move, **Left** or **Right** to change pages, **Start** to refresh and **A** to view an offer. On an empty list, **A** also refreshes.
 
-![Have and Want in the GTS species picker](../screenshots/online-have-want.png) ![GTS listing](../screenshots/online-listing.png)
+Both Search and Browse show a **Get/Give** card. Press **Right** for the next offer, **B** to go back or **A** to choose a matching party member. Confirm **Save and trade?** to exchange both Pokémon in the same visit. The original Trainer can be offline.
 
-The list includes the full Polished Pokédex in alphabetical order. A Poké Ball marks a species you’ve caught. **Up** and **Down** move one entry, **Left** and **Right** move four, and **Select** jumps ahead fifty. The list wraps. Press **B** at the gender prompt to change species.
+![Have and Want in the GTS species picker](../screenshots/online-have-want.png) ![Four open GTS listings](../screenshots/online-browse.png) ![GTS listing](../screenshots/online-listing.png)
+
+The species picker for Deposit and Search includes the full Polished Pokédex in alphabetical order. A Poké Ball marks a species you’ve caught. **Up** and **Down** move one entry, **Left** and **Right** move four, and **Select** jumps ahead fifty. The list wraps. Press **B** at the gender prompt to change species.
 
 The layout follows the [Mobile Center’s Trade Corner](https://github.com/gb-mobile/pokecrystal-mobile-eng/blob/pokecrystal-mobile-eng/maps/GoldenrodPokecenter1F.asm) and its [Have/Want picker](https://github.com/gb-mobile/pokecrystal-mobile-eng/blob/pokecrystal-mobile-eng/mobile/mobile_46.asm#L6326-L6358). The [frame](../gfx/mobile/havewant.png) and [selection graphics](../gfx/mobile/havewant_select.png) adapt the supplied screenshot of the [mobile graphics](https://github.com/gb-mobile/pokecrystal-mobile-eng/blob/pokecrystal-mobile-eng/mobile/mobile_5f.asm#L83-L94). The game draws its own Pokémon miniatures, names and gender symbols.
 

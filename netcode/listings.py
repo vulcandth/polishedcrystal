@@ -9,13 +9,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .database import Database
-from .exchange import GTS_POOL
+from .exchange import GTS_NEWEST, GTS_POOL
 from .pagination import PAGE_SIZE, page_window
 from .pokemon import FEMALE, GENDERLESS, MALE, fixed_gender, valid_species
 from .species import NAMES
 
 ORDERS = {
-    "newest": ("Newest first", "o.created DESC, o.account DESC"),
+    "newest": ("Newest first", GTS_NEWEST),
     "oldest": ("Oldest first", "o.created, o.account"),
     "high": ("Highest level", "level DESC, o.created DESC, o.account DESC"),
     "low": ("Lowest level", "level, o.created DESC, o.account DESC"),

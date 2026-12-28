@@ -9,7 +9,8 @@ DEF TC_RETURNED EQU 3
 DEF TC_WONDER EQU 0
 DEF TC_GTS EQU 1
 DEF TC_SEARCH EQU 2
-DEF TC_RESUME EQU 3
+DEF TC_BROWSE EQU 3
+DEF TC_RESUME EQU 4
 DEF TC_MON_SIZE EQU PARTYMON_STRUCT_LENGTH + MON_NAME_LENGTH + NAME_LENGTH
 assert TC_MON_SIZE == 70
 assert wTempMonOT + NAME_LENGTH - wTempMon == TC_MON_SIZE
@@ -290,6 +291,8 @@ TC_NewOffer:
 	xor a
 	rst ByteFill
 	ld a, [wTC_Action]
+	cp TC_BROWSE
+	jr z, .board
 	cp TC_SEARCH
 	jr z, .search
 .offer
@@ -306,14 +309,19 @@ TC_NewOffer:
 	call TC_PickSpecies
 	jr z, .offer
 	jr .confirm
+.board
+	call TC_BrowseListings
+	ret c
+	jr .confirmed
 .search
-	call TC_Browse
+	call TC_SearchOffers
 	ret c
 	jr z, TC_NewOffer
-	call TC_PickParty
-	jr z, TC_NewOffer
+	call TC_ConsiderListing
+	jr .confirmed
 .confirm
 	call TC_ConfirmOffer
+.confirmed
 	jr z, TC_NewOffer ; reconsider without reconnecting
 	ld a, [wTC_Action]
 	cp TC_SEARCH
@@ -396,7 +404,22 @@ TC_NewOffer:
 .Ready:
 	db "Return here for<NEXT>your pickup!@"
 
-TC_Browse:
+TC_ConsiderListing:
+	call TC_PickParty
+	ret z
+	jmp TC_ConfirmOffer
+
+TC_CopyListing:
+	assert TC_LISTING_SIZE == 8 + wTC_CardEnd - wTC_Card
+	ld de, wTC_Target
+	ld bc, 8
+	rst CopyBytes
+	ld de, wTC_Card
+	ld bc, wTC_CardEnd - wTC_Card
+	rst CopyBytes
+	ret
+
+TC_SearchOffers:
 	; Keep the Have/Want tiles loaded until we leave the search.
 	farcall TC_SelectWanted
 	jr z, .done
@@ -407,20 +430,18 @@ TC_Browse:
 	ld bc, 11
 	rst CopyBytes
 	ld a, TC_SEARCH_GTS
-	lb bc, 11, 15
+	lb bc, 11, TC_LISTING_SIZE
 	call TC_Exchange
 	jr c, .done
 	ld hl, wTC_Body + 1
-	ld de, wTC_Target
-	ld bc, 8
-	rst CopyBytes
-	ld de, wTC_Card
-	ld bc, 7
-	rst CopyBytes
+	call TC_CopyListing
 	ld hl, wTC_Species
 	ld a, [hli]
 	or [hl]
 	jr z, .none
+	ld hl, wTC_Body + 1
+	call TC_CheckListing
+	jr c, .done
 	farcall TC_ViewCard
 	jr z, .done
 	bit B_PAD_A, a

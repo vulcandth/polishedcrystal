@@ -17,7 +17,7 @@ DEF TC_QUESTION_PAL EQU 5
 DEF TC_FILTER_PAL EQU 6
 DEF TC_NUM_BG_PALS EQU TC_FILTER_PAL + 1
 
-TC_LoadHaveWant:
+TC_LoadHaveWant::
 	call ClearBGPalettes
 	call ClearSprites
 	xor a
@@ -112,10 +112,7 @@ TC_SearchTitle:
 	hlcoord 1, 2
 	ld de, .Search
 	rst PlaceString
-	hlcoord 1, 13
-	ld a, TC_QUESTION_TILE
-	ld d, TC_QUESTION_PAL
-	jmp TC_PlaceMini
+	jmp TC_QuestionMini
 .Search:
 	db "GTS Search@"
 
@@ -239,6 +236,18 @@ TC_HaveMini:
 	ld d, TC_HAVE_PAL
 	jr TC_PlaceMini
 
+TC_QuestionMini:
+	hlcoord 1, 13
+	ld a, TC_QUESTION_TILE
+	ld d, TC_QUESTION_PAL
+	jr TC_PlaceMini
+
+TC_DrawFilterMini:
+	xor a
+	ld de, vTiles2 tile TC_FILTER_TILE
+	ld hl, wBGPals1 palette TC_FILTER_PAL + 2
+	call TC_Mini
+	; fallthrough
 TC_FilterMini:
 	ld a, TC_FILTER_TILE
 	ld d, TC_FILTER_PAL
@@ -313,11 +322,7 @@ TC_DrawList:
 	hlcoord 8, 4
 	call TC_PrintSpecies
 	pop bc
-	xor a
-	ld de, vTiles2 tile TC_FILTER_TILE
-	ld hl, wBGPals1 palette TC_FILTER_PAL + 2
-	call TC_Mini
-	call TC_FilterMini
+	call TC_DrawFilterMini
 	pop hl
 	call TC_Scrollbar
 	; Keep the cursor on the third line except at either end of the list.
@@ -500,7 +505,27 @@ TC_SpeciesForm:
 	ld c, a
 	ret
 
+TC_PrintListingName::
+	; de = species and gender, hl = the gender tile before its name.
+	call TC_SpeciesForm
+	inc de
+	ld a, [de]
+	call TC_Sex
+	inc hl
+	jmp TC_PrintSpecies
+
 TC_Sex:
+	; Nidoran already includes its gender symbol in the species name.
+	bit MON_EXTSPECIES_F, b
+	jr nz, .show
+	ld d, a
+	ld a, c
+	cp NIDORAN_F
+	ret z
+	cp NIDORAN_M
+	ret z
+	ld a, d
+.show
 	dec a
 	jr z, .male
 	dec a
@@ -583,25 +608,34 @@ TC_DrawCard:
 	jr z, .listing
 	call TC_LoadHaveWant
 	ld de, .Sent
-	jr .status
+	jr .standard
 .listing
+	; Browse can switch directly from card to card. Load the next pair
+	; into the two slots that aren't on screen until the text is ready.
+	; Search always shows its filter between cards, preserving both icons.
+	hlcoord 1, 13
+	ld a, [hl]
+	push af
 	call TC_ResetFrame
 	hlcoord 1, 4
 	ld de, .Give
 	rst PlaceString
 	ld de, .Get
-.status
-	hlcoord 1, 2
-	rst PlaceString
-	hlcoord 6, 2
-	ld a, [wTC_Gender]
-	call TC_Sex
-	ld de, wTC_Species
-	call TC_SpeciesForm
-	push bc
-	hlcoord 8, 2
-	call TC_PrintSpecies
-	pop bc
+	pop af
+	cp TC_HAVE_TILE
+	jr nz, .standard
+	call .names
+	xor a
+	ld de, vTiles2 tile TC_QUESTION_TILE
+	ld hl, wBGPals1 palette TC_QUESTION_PAL + 2
+	call TC_Mini
+	call TC_QuestionMini
+	ld de, wTC_Ask
+	call TC_PrintRequest
+	call TC_DrawFilterMini
+	jmp TC_ClearDetails
+.standard
+	call .names
 	xor a
 	ld de, vTiles2 tile TC_HAVE_TILE
 	ld hl, wBGPals1 palette TC_HAVE_PAL + 2
@@ -610,6 +644,19 @@ TC_DrawCard:
 	ld de, wTC_Ask
 	call TC_DrawRequest
 	jmp TC_ClearDetails
+.names
+	hlcoord 1, 2
+	rst PlaceString
+	ld de, wTC_Species
+	call TC_SpeciesForm
+	hlcoord 6, 2
+	ld a, [wTC_Gender]
+	call TC_Sex
+	push bc
+	hlcoord 8, 2
+	call TC_PrintSpecies
+	pop bc
+	ret
 .Get:
 	db "Get@"
 .Give:

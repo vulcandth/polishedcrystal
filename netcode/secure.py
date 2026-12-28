@@ -21,6 +21,7 @@ class Action(IntEnum):
     DEPOSIT = 4
     SEARCH = 5
     COLLECT = 6
+    BROWSE = 7
 
 
 def check_support() -> None:

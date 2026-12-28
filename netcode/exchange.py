@@ -12,6 +12,7 @@ from struct import Struct
 from .accounts import Account
 from .constants import PARTY_LENGTH, Error
 from .database import Database
+from .pagination import page_window
 from .pokemon import Pokemon, TradeError, TradeProfile, check_request
 
 EMPTY = bytes(8)
@@ -23,12 +24,16 @@ STATUS = Struct(">B7s")
 LISTING = Struct(">8s7s")
 DEPOSIT = Struct(">BHB8s")
 SEARCH = Struct(">HB8s")
+BROWSE = Struct(">H")  # one-based page
+PAGE_HEADER = Struct(">HHB")  # current page, last page, occupied slots
+LISTINGS_PER_PAGE = 4
 RECEIPT = Struct(">B8s")
 COLLECT = Struct(">8sB")
 
 # The site and the cartridge must agree on which GTS deposits are visible.
 GTS_POOL = """ FROM offers o JOIN accounts a ON o.account=a.id
                WHERE a.enabled=1 AND o.state='waiting' AND o.wanted!=0"""
+GTS_NEWEST = "o.created DESC, o.account DESC"
 
 
 def _ticket() -> bytes:
@@ -40,6 +45,10 @@ def _ticket() -> bytes:
 
 def _card(row: sqlite3.Row) -> bytes:
     return CARD.pack(row["species"], row["gender"], row["pokemon"][31], row["wanted"], row["preference"])
+
+
+def _listing(row: sqlite3.Row) -> bytes:
+    return LISTING.pack(row["ticket"], _card(row))
 
 
 def _status(row: sqlite3.Row) -> bytes:
@@ -126,7 +135,24 @@ class Exchange:
                    ORDER BY o.ticket<=?, o.ticket LIMIT 1""",
                 (account.number, species, preference, preference, after),
             ).fetchone()
-            return LISTING.pack(row["ticket"], _card(row)) if row else bytes(LISTING.size)
+            return _listing(row) if row else bytes(LISTING.size)
+
+    def browse(self, account: Account, tag: bytes, user: TradeProfile, requested: int) -> bytes:
+        """Return one screen of exact offers in the same order as the public board."""
+        if not requested:
+            raise TradeError(Error.BAD_INFO)
+        pool = GTS_POOL + " AND o.account!=?"
+        # Count and read in one snapshot, clamping if the last page disappeared.
+        with self._transaction(account, tag, user, write=False) as (db, _):
+            total = db.execute("SELECT count(*)" + pool, (account.number,)).fetchone()[0]
+            page, pages, offset = page_window(total, requested, LISTINGS_PER_PAGE)
+            rows = db.execute(
+                f"SELECT o.* {pool} ORDER BY {GTS_NEWEST} LIMIT ? OFFSET ?",
+                (account.number, LISTINGS_PER_PAGE, offset),
+            ).fetchall()
+        header = PAGE_HEADER.pack(page, pages, len(rows))
+        cards = b"".join(_listing(row) for row in rows)
+        return header + cards.ljust(LISTINGS_PER_PAGE * LISTING.size, b"\0")
 
     def prepare(self, account: Account, tag: bytes, user: TradeProfile, previous: bytes | None,
                 slot: int, wanted: int, preference: int, target: bytes, record: bytes) -> bytes:

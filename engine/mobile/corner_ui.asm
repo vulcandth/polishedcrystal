@@ -6,10 +6,14 @@ TC_Frame:
 	db "Trade Corner@"
 
 TC_Panel:
+	ld b, 8
+TC_PanelRows:
 	push de
+	push bc
 	call TC_Frame
+	pop bc
 	hlcoord 1, 2
-	lb bc, 8, 16
+	ld c, 16
 	call PO_MenuBox
 	hlcoord 2, 3, wAttrmap
 	call PO_LabelRow
@@ -216,7 +220,8 @@ TC_PickAction:
 	ld a, TC_WONDER
 	jr z, .store
 	ld de, .Account
-	call TC_Panel
+	ld b, 9
+	call TC_PanelRows
 	hlcoord 12, 3
 	ld de, wTC_Account
 	call PO_PrintID
@@ -227,15 +232,15 @@ TC_PickAction:
 	ld a, HIGH(.Help)
 	ld [hli], a
 	ld [hl], LOW(.Help)
-	ld a, 3
+	ld a, 4
 	ld bc, 2 * SCREEN_WIDTH
 	hlcoord 2, 5
 	call TC_Select
 	ret z
 	ld a, [wTC_Selection]
-	cp 2 ; Cancel
+	cp 3 ; Cancel
 	ret z
-	inc a ; TC_GTS or TC_SEARCH
+	inc a ; TC_GTS, TC_SEARCH or TC_BROWSE
 .store
 	ld [wTC_Action], a
 	or 1
@@ -243,10 +248,11 @@ TC_PickAction:
 .Account:
 	db "Account №@"
 .Choices:
-	db "GTS Deposit<NEXT>GTS Search<NEXT>Cancel@"
+	db "GTS Deposit<NEXT>GTS Search<NEXT>GTS Browse<NEXT>Cancel@"
 .Help:
 	db "Request a #mon.<NEXT>A:Choose    B:Back@"
-	db "Browse GTS offers.<NEXT>A:Choose    B:Back@"
+	db "Find a species.<NEXT>A:Choose    B:Back@"
+	db "All open offers.<NEXT>A:Choose    B:Back@"
 	db "Leave the<NEXT>Trade Corner.@"
 
 TC_Select:
@@ -271,7 +277,10 @@ TC_Select:
 	ld a, [wTC_Help]
 	and a
 	jr z, .display
-	call SpeechTextbox
+	; The GTS action menu needs one extra row for its fourth choice.
+	hlcoord 0, 13
+	lb bc, 3, SCREEN_WIDTH - 2
+	call Textbox
 	ld hl, wTC_Help
 	ld a, [hli]
 	ld l, [hl]

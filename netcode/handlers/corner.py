@@ -10,7 +10,7 @@ from struct import Struct
 
 from .. import accounts
 from ..constants import Command, Error, Lobby
-from ..exchange import COLLECT, DEPOSIT, RECEIPT, SEARCH, Exchange, bind_save
+from ..exchange import BROWSE, COLLECT, DEPOSIT, RECEIPT, SEARCH, Exchange, bind_save
 from ..io import ResponseBuilder
 from ..pokemon import RECORD_SIZE, TradeError, TradeProfile
 from ..secure import MAX_SEALED, PREFIX, REPLY, Action, Keys
@@ -52,6 +52,8 @@ class Visit:
             return result
         if action == Action.SEARCH and len(body) == SEARCH.size:
             return service.search(*args, *SEARCH.unpack(body))
+        if action == Action.BROWSE and len(body) == BROWSE.size:
+            return service.browse(*args, *BROWSE.unpack(body))
         if action == Action.COLLECT and len(body) == COLLECT.size:
             return service.collect(*args, *COLLECT.unpack(body))
         raise TradeError(Error.BAD_INFO)
