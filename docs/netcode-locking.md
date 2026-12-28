@@ -9,9 +9,9 @@ Each socket has one worker. Read the complete command with `ctx.require` before 
 
 ## Rooms and searches
 
-Keep the lobby lock from the visibility check through the roster or profile copy. Otherwise a Trainer could change rooms between the check and the read. Take the relevant user lock when copying profile fields.
+Keep the lobby lock from the visibility check through the roster or profile copy. Otherwise a Trainer could change rooms between the check and the read. SETINFO updates the profile, readiness mask and roster identity under both the lobby and user locks, then releases both before optional disk writes. Roster reads hold the lobby lock through filtering, selection and copying the displayed cards. The connection’s worker keeps only that page’s IDs and opaque membership tokens. A token holds no reference to a disconnected user or their profile.
 
-A room exists only through its members. JOIN scans at most 18 connections under the lobby lock. For a Link Code, it reserves the two users and clears both codes in the same critical section. An additional JOIN can only start or complete another pair. Both participants must accept before either can read the other's profile.
+A room exists only through its members. JOIN scans at most 128 connections under the lobby lock. For a Link Code, it reserves the two users and clears both codes in the same critical section. An additional JOIN can only start or complete another pair. Both participants must accept before either can read the other's profile.
 
 JOIN, FINDPARTNER and SETREPLY expire searches using a monotonic clock while holding the lobby lock. Matching starts a fresh confirmation deadline and the second acceptance clears both deadlines. A paused player cannot match a newly arriving Trainer after expiry. MENU, rejection and disconnect use the same pair cleanup, so there is no separate queue to drain or timer thread to stop.
 
@@ -26,3 +26,9 @@ When the server stops, it shuts down all client sockets before joining workers. 
 Each connection's worker owns the challenge, authenticated visit and private party snapshot. These stay separate from the shared lobby profile. Leaving the menu or requesting another challenge discards the visit. The guest roster never waits for a player to type a pairing key.
 
 The game server and account site share a [SQLite database](netcode-persistence.md). Each trade operation opens a short transaction, checks the current account and device revision, and commits or rolls back before sending a reply. Matching updates both offers in the same write transaction. No lobby or battle lock is held during a database operation. A dedicated thread draws Wonder Trades even while players are offline. Slow database operations on that thread do not delay new guest connections. Shutdown signals the thread and waits for the current draw to finish.
+
+## Activity refreshes
+
+The website allows 256 open HTTP connections, leaving room for browsers to fetch more than one resource each. Its four workers check the session revision and read public GTS counts in the same SQLite transaction. They close the connection before reading the activity file and rendering the requested page.
+
+A separate process-local lock covers the short file read, replacement or removal. It never overlaps the game state locks. Windows may briefly deny access during replacement across processes. Both sides retry sharing errors with up to 254 ms of delays. Persistent failures, invalid samples and expired data show **No signal**. The site never reuses a previous list of names.

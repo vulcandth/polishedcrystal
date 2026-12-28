@@ -22,8 +22,11 @@ SERIALIZED_USER = 4 + NAME_LENGTH + (
     PARTYMON_STRUCT_LENGTH + NAME_LENGTH + MON_NAME_LENGTH + MAIL_STRUCT_LENGTH
 ) * PARTY_LENGTH
 
-# The length prefix covers the command, the count and all roster entries.
-MAX_USERS = (0xFF - 2) // (3 + NAME_LENGTH)
+# Session capacity is independent of the number of cards in one response.
+MAX_USERS = 128
+TRAINER_CARD_SIZE = 3 + NAME_LENGTH
+LEGACY_ROSTER_SIZE = (0xFF - 2) // TRAINER_CARD_SIZE  # includes the viewer
+ROSTER_PAGE_SIZE = 4  # one screen, excluding the viewer
 
 
 @unique
@@ -46,6 +49,8 @@ class Command(IntEnum):
     FINDPARTNER = 0x0F
     CORNER = 0x10
     SECURE = 0x11
+    LISTFIRST = 0x12
+    LISTPAGE = 0x13
 
 
 @unique

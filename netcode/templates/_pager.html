@@ -1,0 +1,9 @@
+{% macro pager(label, page, pages, filters={}, anchor=none) %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="{{ label }}">
+    {% if page > 1 %}<a rel="prev" href="{{ url_for(request.endpoint, page=page - 1, _anchor=anchor, **filters) }}">Previous</a>{% else %}<span>Previous</span>{% endif %}
+    <b>Page {{ page }} of {{ pages }}</b>
+    {% if page < pages %}<a rel="next" href="{{ url_for(request.endpoint, page=page + 1, _anchor=anchor, **filters) }}">Next</a>{% else %}<span>Next</span>{% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}

@@ -21,7 +21,9 @@ To accept an offer, choose **Trade Corner GTS → GTS Search** at Teala’s desk
 
 ![Filtering GTS listings by the Pokémon you can give](../screenshots/online-gts.png)
 
-**Activity** updates every five seconds. Choose a species in **Most wanted** to browse offers asking for it. A live battle or trade counts once both players accept. **No signal** means the game server has stopped sending updates or the site can’t read them. Open deposits still appear.
+**Activity** updates every five seconds. Sign in to browse available public Trainers in alphabetical order using **Previous** and **Next**. Each page shows up to 12 names. If the last page empties, the site shows the last remaining page. Guests see how many Trainers are available without seeing their names.
+
+Choose a species in **Most wanted** to browse offers asking for it. A live battle or trade counts once both players accept. **No signal** means the game server has stopped sending updates or the site can’t read them. Open deposits still appear.
 
 | Who can see it | Information and actions |
 | --- | --- |
@@ -32,7 +34,7 @@ To accept an offer, choose **Trade Corner GTS → GTS Search** at Teala’s desk
 
 The player count includes connected live profiles and signed-in visits to Teala. Website visitors don’t count. The site keeps account names off listings. It never lists players in private rooms, Link Code searches, active links or Teala’s menu. Room codes, Trainer IDs and party data stay off the public site.
 
-![Two available Trainers in the signed-in activity view](../screenshots/online-activity.png)
+![Page 2 in a test with 128 available Trainers](../screenshots/online-activity.png)
 
 ## Pair once
 

@@ -40,10 +40,14 @@ def test_lobby_excludes_partial_uploads_and_reports_capacity(lobby):
         assert _send_and_receive(host, Command.BATTLEUSER, bytes([uid])) == bytes([Signal.ERROR, Error.UNKNOWN_USER])
         _send_and_receive(joining, Command.SETINFO, bytes([chunk]) + user.serialize_chunk(chunk))
     for _ in range(constants.MAX_USERS - 2):
-        connect()
+        last, last_id = connect()
     listing = _send_and_receive(host, Command.LISTUSERS)
     assert listing[:2] == bytes([Command.LISTUSERS, 18])
     assert len(listing) == 254
+    # Legacy clients at the end of a full lobby still see their own card.
+    late = _send_and_receive(last, Command.LISTUSERS)
+    assert last_id == 128
+    assert len(late) == 254 and late[2::constants.TRAINER_CARD_SIZE] == bytes([*range(1, 18), last_id])
     with socket.create_connection((settings.host, settings.port), timeout=2) as extra:
         assert _send_and_receive(extra, Command.STATUS) == bytes([Command.STATUS, 0])
     assert _send_and_receive(host, Command.LISTUSERS) == listing

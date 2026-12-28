@@ -244,16 +244,18 @@ PO_DrawRoster:
 	ld a, [wPO_PeerCount]
 	cp PO_PAGE_SIZE + 1
 	jr c, .prompt
-	hlcoord 12, 11
-	ld de, .Pages
-	rst PlaceString
-	ld a, [wPO_Cursor]
-	call .page_digit
-	ldcoord_a 13, 11
+	; Draw right to left so the counter stays compact from 1/2 to 32/32.
+	hlcoord 16, 11
+	ld a, '▶'
+	ld [hld], a
 	ld a, [wPO_PeerCount]
 	dec a
-	call .page_digit
-	ldcoord_a 15, 11
+	call .page_number
+	ld a, '/'
+	ld [hld], a
+	ld a, [wPO_Cursor]
+	call .page_number
+	ld [hl], '◀'
 .prompt
 	hlcoord 1, 14
 	ld de, .You
@@ -273,11 +275,20 @@ PO_DrawRoster:
 .controls
 	rst PlaceString
 	jmp PO_Present
-.page_digit
-	assert PO_PAGE_SIZE == 4
+.page_number
+	assert PO_PAGE_SIZE == 4 && PO_MAX_USERS <= 99 * PO_PAGE_SIZE
 	srl a
 	srl a
-	add '1'
+	inc a
+	ld c, 10
+	call SimpleDivide
+	add '0'
+	ld [hld], a
+	ld a, b
+	and a
+	ret z
+	add '0'
+	ld [hld], a
 	ret
 
 .empty
@@ -307,8 +318,6 @@ PO_DrawRoster:
 	hlcoord 11, 10
 	pop de
 	jmp PO_PlaceID
-.Pages:
-	db "◀ / ▶@"
 .You:
 	db "You:@"
 .Controls:

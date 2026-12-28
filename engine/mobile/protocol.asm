@@ -161,12 +161,39 @@ PO_GetInfoVersion:
 	ret
 
 PO_ListUsers:
+	ld a, [wPO_RosterCommand]
+	cp PO_CMD_LISTUSERS
+	jr z, .legacy
+	cp PO_CMD_LISTPAGE
+	jr z, .request
+	; LISTFIRST has no arguments. An older server can safely reject
+	; this one byte without interpreting a cursor as another command.
+	ld a, [wPO_Mode]
+	cp PO_MODE_LEGACY
+	jr z, .fallback
+	ld a, PO_CMD_LISTFIRST
+	ld b, 1
+	call PO_ExchangeData
+	jr nc, .page
+	ld a, b
+	cp PO_SIGNAL_ERROR
+	jr nz, .error
+	ld a, [wPO_Content]
+	cp PO_ERROR_UNKNCMD
+	jr z, .fallback
+.error
+	scf
+	ret
+.fallback
+	ld a, PO_CMD_LISTUSERS
+	ld [wPO_RosterCommand], a
+.legacy
 	ld a, PO_CMD_LISTUSERS
 	ld b, 1
 	call PO_ExchangeData
 	ret c
 	ld a, [wPO_UserCount]
-	cp PO_MAX_USERS + 1
+	cp PO_LEGACY_USERS + 1
 	jmp nc, PO_Disconnected
 	ld hl, 2
 	ld bc, PO_USER_SIZE
@@ -174,6 +201,52 @@ PO_ListUsers:
 	ld a, [wPO_ResponseSize]
 	cp l
 	ret z
+	jmp PO_Disconnected
+
+.request
+	; Zero anchor = explicit move. Otherwise follow this Trainer across
+	; changes to the roster, even if the selection moves to another page.
+	ld a, [wPO_Cursor]
+	ld [wPO_Content], a
+	ld a, [wPO_SelectedID]
+	ld [wPO_Content + 1], a
+	ld a, PO_CMD_LISTPAGE
+	ld b, 3
+	call PO_ExchangeData
+	ret c
+.page
+	ld a, PO_CMD_LISTPAGE
+	ld [wPO_RosterCommand], a
+	; Validate the header, absolute cursor and exact number of cards
+	; before indexing the shared receive buffer.
+	ld a, [wPO_ResponseSize]
+	cp 4
+	jr c, .bad
+	ld a, [wPO_PageTotal]
+	cp PO_MAX_USERS
+	jr nc, .bad
+	ld b, a
+	ld a, [wPO_PageCursor]
+	and a
+	jr z, .first
+	cp b
+	jr nc, .bad
+	and -PO_PAGE_SIZE
+.first
+	ld c, a
+	ld a, b
+	sub c
+	cp PO_PAGE_SIZE
+	jr c, .count
+	ld a, PO_PAGE_SIZE
+.count
+	ld hl, 4
+	ld bc, PO_USER_SIZE
+	call AddNTimes
+	ld a, [wPO_ResponseSize]
+	cp l
+	ret z
+.bad
 	jmp PO_Disconnected
 
 PO_PollTurn:

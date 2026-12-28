@@ -17,7 +17,7 @@ class Settings:
     host: str = constants.DEFAULT_HOST
     port: int = constants.DEFAULT_PORT
     log_level: str = "INFO"
-    backlog: int = 5
+    backlog: int = constants.MAX_USERS
     recv_chunk: int = 256
     client_timeout: float = 30.0
     enable_persistence: bool = False

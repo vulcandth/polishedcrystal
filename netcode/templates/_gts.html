@@ -1,3 +1,4 @@
+{% from "_pager.html" import pager %}
 {% macro pokemon(name, gender, level=none) %}
   <strong>{{ name }}</strong>
   <span class="traits">
@@ -30,13 +31,7 @@
       {% endfor %}
     </tbody>
   </table>
-  {% if board.pages > 1 %}
-  <nav class="pager" aria-label="Listing pages">
-    {% if board.page > 1 %}<a rel="prev" href="{{ url_for('gts', page=board.page - 1, **board.filters) }}">Previous</a>{% else %}<span>Previous</span>{% endif %}
-    <b>Page {{ board.page }} of {{ board.pages }}</b>
-    {% if board.page < board.pages %}<a rel="next" href="{{ url_for('gts', page=board.page + 1, **board.filters) }}">Next</a>{% else %}<span>Next</span>{% endif %}
-  </nav>
-  {% endif %}
+  {{ pager("Listing pages", board.page, board.pages, board.filters) }}
   {% else %}
   <div class="empty">
     {% if board.filters.get('get') or board.filters.give or board.filters.gender %}

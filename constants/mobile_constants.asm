@@ -70,10 +70,13 @@ DEF MOBILE_CONFIG_IS_REGISTERED EQU $81
 	const MOBILE_SERVICE_WONDER
 	const MOBILE_SERVICE_GTS
 
-; LISTUSERS has a one-byte payload size (command + count + records).
+; Only legacy LISTUSERS needs the whole roster in one response.
 DEF PO_USER_SIZE EQU 3 + NAME_LENGTH
-DEF PO_MAX_USERS EQU ($ff - 2) / PO_USER_SIZE
+DEF PO_LEGACY_USERS EQU ($ff - 2) / PO_USER_SIZE
+DEF PO_MAX_USERS EQU 128
 DEF PO_PAGE_SIZE EQU 4
+assert PO_MAX_USERS + PO_PAGE_SIZE <= $ff
+assert 4 + PO_PAGE_SIZE * PO_USER_SIZE <= $ff
 DEF PO_CODE_LENGTH EQU 8 ; numeric digits, including leading zeroes
 
 ; SETINFO advances the peer's profile version once per acknowledged chunk.

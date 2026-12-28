@@ -18,6 +18,8 @@ def test_command_values_match_wire_protocol():
     assert constants.Command.MENU == 0x0D
     assert constants.Command.JOIN == 0x0E
     assert constants.Command.FINDPARTNER == 0x0F
+    assert constants.Command.LISTFIRST == 0x12
+    assert constants.Command.LISTPAGE == 0x13
 
 
 def test_lobby_values_match_wire_protocol():
@@ -63,6 +65,10 @@ def test_serialized_user_size_matches_formula():
 
 def test_length_constants_match_rom_expectations():
     assert constants.NAME_LENGTH == 11
+    assert constants.MAX_USERS == 128
+    assert constants.TRAINER_CARD_SIZE == 14
+    assert constants.LEGACY_ROSTER_SIZE == 18
+    assert constants.ROSTER_PAGE_SIZE == 4
     assert constants.MON_NAME_LENGTH == 11
     assert constants.PARTY_LENGTH == 6
     assert constants.PARTYMON_STRUCT_LENGTH == 0x30

@@ -24,17 +24,19 @@ Choose **Private Room** and enter an eight-digit code. The first player opens th
 
 You return to the same room after each link. Press **B** on the list to leave the room without disconnecting. The last player out closes the room. The same digits can be used again. Rooms and Link Codes are separate, even when the digits match.
 
-For an open game, choose **Browse Trainers**. Anyone in the public lobby can send or receive an invitation. The server has 18 connections in total across all menus, rooms and matches.
+For an open game, choose **Browse Trainers**. Anyone in the public lobby can send or receive an invitation. The server supports **128 simultaneous players** across the public lobby, menus, rooms, matches and Trade Corner.
 
-![Public roster](../screenshots/online-lobby.png) ![Battle invitation](../screenshots/online-invite.png) ![Mobile Trade](../screenshots/online-trade.png) ![Battle preview](../screenshots/online-matchup.png)
+Use **Left/Right** to turn pages and **Up/Down** to move one row at a time. Both wrap around. Each screen shows up to four other Trainers. In a full lobby you can reach all 127 peers in 32 pages. If someone above you leaves, the cursor follows your selected Trainer. An invitation can arrive from any page.
+
+![Public roster](../screenshots/online-lobby.png) ![Last page in a 128-player test](../screenshots/online-roster-page.png) ![Battle invitation](../screenshots/online-invite.png) ![Mobile Trade](../screenshots/online-trade.png) ![Battle preview](../screenshots/online-matchup.png)
 
 ## Browse the Trade Corner website
 
-**GTS listings** shows open offers and lets you search both sides of a trade. **Activity** shows online player and link counts, plus the most requested Pokémon. Anyone can browse these pages. Sign in to see available public lobby names, pair a save and check your own trade. Players in private rooms and Link Code matches count anonymously. The [site guide](../docs/trade-corner.md#browse-the-site) covers the visibility rules.
+**GTS listings** shows open offers and lets you search both sides of a trade. **Activity** shows online player and link counts, plus the most requested Pokémon. Anyone can browse these pages. Sign in to browse available public lobby names in alphabetical order, 12 per page. You can also pair a save and check your own trade. Players in private rooms and Link Code matches count anonymously. The [site guide](../docs/trade-corner.md#browse-the-site) covers the visibility rules.
 
 ## Compatibility and privacy
 
-Codes require the game and server from this branch. A server that reports the menu command as unknown offers only the public lobby. Choose **Leave** or press **B** at that prompt to disconnect before sharing your profile. Older clients join the public lobby on an updated server.
+Codes require the game and server from this branch. A server that reports the menu command as unknown offers only the public lobby. Choose **Leave** or press **B** at that prompt to disconnect before sharing your profile. Older games can still connect in any slot and browse up to 17 other Trainers. Updated games automatically use the earlier list format on older servers.
 
 Use a trusted server and share your code privately. Anyone with the same code can join the room or match with you. Live play uses plain TCP. When you join a live mode, the server receives a profile containing your Trainer ID, party, nicknames, OT names and party mail. In a public lobby or private room, other clients on that roster can request this profile. A Link Code partner sees only your name and ID until both of you accept. The server keeps codes in memory and omits them from stored profiles and turn logs.
 
@@ -89,6 +91,22 @@ Keep both games running until **Trade completed!** and the updated parties appea
 ## Checking changes
 
 Install `python -m pip install "./netcode[dev]"` in a virtual environment. From the repository root, run `python -m pytest -q netcode/tests`. The guest server only needs the Python standard library. See the [wire format](../docs/netcode-protocol.md) and [locking guide](../docs/netcode-locking.md).
+
+### Full-lobby load test
+
+From the repository root, run the following with the development dependencies installed.
+
+```sh
+python -m netcode.tests.load_roster --seconds 120
+```
+
+This starts a temporary server on loopback with its own database. It connects 128 TCP clients at once, uploads their profiles, checks that the 129th connection is refused, and has every client verify all 127 peers. The first pass sends 4,096 page requests as fast as the clients can read them. Then each client polls once per second. Each phase reports median, 95th percentile, 99th percentile and maximum latency, plus the number of samples that took at least one second. It then pairs the players for 32 battles and 32 trades, checks ten turn exchanges per pair and verifies that everyone can return to the lobby. Finally it splits them into two 64-player private rooms and checks every page for cross-room names. Use `--seconds 0` to skip the paced phase.
+
+Add `--website` to keep 128 HTTP connections open alongside the full lobby. The first wave includes both guest and signed-in views. The test then uses one disposable account to check the names on five synchronized refreshes at five-second intervals. Each viewer also checks their game connection. This measures browsing after authentication. It requires at least five seconds of lobby polling.
+
+Timings include the local TCP clients and server on one machine. They exclude the Mobile Adapter, rendering and public network latency.
+
+### VibeEmu checks
 
 For a two-player check in VibeEmu, use disposable saves and try these steps.
 

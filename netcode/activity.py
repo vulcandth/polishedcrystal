@@ -6,9 +6,11 @@ import json
 import os
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from threading import Lock
+from typing import TYPE_CHECKING, TypeVar
 
 from .constants import MAX_USERS, NAME_LENGTH, Lobby
 
@@ -18,6 +20,9 @@ if TYPE_CHECKING:
 
 HEARTBEAT = 8
 MAX_AGE = 20
+# json.dumps escapes non-ASCII name glyphs as six bytes each. Allow a
+# full server of maximum-length names plus array and header punctuation.
+MAX_SAMPLE_BYTES = 256 + MAX_USERS * (6 * NAME_LENGTH + 4)
 
 # Only printable name glyphs from constants/charmap.asm, never text commands.
 _GLYPHS = {
@@ -82,40 +87,57 @@ def _path(database: Database) -> Path:
     return database.path.with_name(database.path.name + ".po-activity")
 
 
+_T = TypeVar("_T")
+_sample_lock = Lock()
+
+
+def _access(operation: Callable[[], _T]) -> _T:
+    # Windows can briefly deny either open or replace. Keep concurrent
+    # readers from holding the file open continuously in the web process.
+    # The game server may be a separate process, so both sides also retry.
+    # Keep other readers queued during a sharing violation, giving the
+    # writer a chance to finish. The delays total at most 254 ms.
+    with _sample_lock:
+        for attempt in range(7):
+            try:
+                return operation()
+            except PermissionError:
+                time.sleep(0.002 * 2**attempt)
+        return operation()
+
+
 def publish(database: Database, current: Activity | None) -> None:
     """Replace the private file atomically, outside the game locks and SQLite."""
     path = _path(database)
     if current is None:
-        path.unlink(missing_ok=True)
+        _access(lambda: path.unlink(missing_ok=True))
         return
     temp = None
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".po-activity", delete=False) as out:
             temp = Path(out.name)
             out.write(json.dumps(asdict(current)).encode("ascii"))
-        # Windows can briefly deny a rename while the portal is reading.
-        for attempt in range(3):
-            try:
-                temp.replace(path)
-                return
-            except PermissionError:
-                if attempt == 2:
-                    raise
-                time.sleep(0.02)
+        _access(lambda: temp.replace(path))
     except OSError:
         if temp:
             temp.unlink(missing_ok=True)
         raise
 
 
+def _read_sample(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        age = time.time() - os.fstat(stream.fileno()).st_mtime
+        if not 0 <= age <= MAX_AGE:
+            return b""
+        return stream.read(MAX_SAMPLE_BYTES + 1)
+
+
 def read(database: Database) -> Activity | None:
     """An absent, stale or incomplete sample means unknown, never zero players."""
     try:
-        with _path(database).open("rb") as stream:
-            age = time.time() - os.fstat(stream.fileno()).st_mtime
-            if not 0 <= age <= MAX_AGE:
-                return None
-            raw = stream.read(4096)
+        raw = _access(lambda: _read_sample(_path(database)))
+        if not raw or len(raw) > MAX_SAMPLE_BYTES:
+            return None
         data = json.loads(raw)
         counts = [data[k] for k in ("online", "battles", "trades")]
         names = data["available"]

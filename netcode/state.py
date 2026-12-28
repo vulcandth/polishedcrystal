@@ -19,7 +19,7 @@ BattleFactory = Callable[[int, int, int, LinkType], Battle]
 
 
 class LobbyFull(Exception):
-    """Every slot that fits in a single LISTUSERS response is taken."""
+    """All game connections are in use, including menus and private links."""
 
 
 @dataclass
@@ -119,8 +119,8 @@ class ServerState:
         if not lobby.direct:
             return
 
-        # At most 18 users. Keeping the queue on the users themselves makes
-        # cancellation and disconnect atomic without a second index to clean.
+        # Keeping the queue on the users makes cancellation and disconnect
+        # atomic without a second index to clean up.
         user.code_deadline = now + CODE_TIMEOUT
         for other in self.iter_users(connected_only=True):
             if other is user or other.lobby != lobby or other.lobby_code != code:

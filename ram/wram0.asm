@@ -850,16 +850,23 @@ NEXTU
 wPO_BattleCommand:: db
 wPO_TurnRNG:: ds PO_RNG_LENGTH
 NEXTU
-; user table from LISTUSERS
+; Older servers include us in a single LISTUSERS reply.
 wPO_UserCount:: db
 wPO_Users::
-for n, 1, PO_MAX_USERS + 1
+for n, 1, PO_LEGACY_USERS + 1
 wPO_User{d:n}::
 wPO_User{d:n}ServerID:: db
 wPO_User{d:n}PlayerID:: dw
 wPO_User{d:n}Name:: ds NAME_LENGTH
 endr
 assert wPO_User2 - wPO_User1 == PO_USER_SIZE
+assert @ - wPO_Content <= 254
+NEXTU
+; LISTFIRST / LISTPAGE contain only the current screen, excluding us.
+wPO_PageTotal:: db
+wPO_PageCursor:: db
+wPO_PageAnchor:: db
+wPO_PageUsers:: ds PO_PAGE_SIZE * PO_USER_SIZE
 assert @ - wPO_Content <= 254
 ENDU
 
@@ -928,6 +935,7 @@ wPO_Key:: db ; keypad position in row order
 wPO_CodeLength:: db
 wPO_Code:: ds PO_CODE_LENGTH
 wPO_GuestReady:: db ; a fresh profile was sent for live activities
+wPO_RosterCommand:: db ; zero until the first roster poll on this connection
 wPO_LobbyEnd::
 wPO_UserID:: db
 wPO_RequestTimer:: db

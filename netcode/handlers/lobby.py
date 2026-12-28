@@ -21,6 +21,7 @@ def handle_menu(ctx: CommandContext, data: bytearray) -> bytes:
             return error_response(Error.BUSY)
         ctx.state.end_link(user, Error.REJECTED)
         user.leave_lobby()
+        ctx.session.last_page = None
         ctx.session.challenge = ctx.session.visit = None
         user.pending_error = Error.OK
     return ResponseBuilder(Command.MENU).build()

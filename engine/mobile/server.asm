@@ -24,6 +24,8 @@ DEF PO_CMD_JOIN         EQU $0e
 DEF PO_CMD_FINDPARTNER  EQU $0f
 DEF PO_CMD_CORNER       EQU $10
 DEF PO_CMD_SECURE       EQU $11
+DEF PO_CMD_LISTFIRST    EQU $12
+DEF PO_CMD_LISTPAGE     EQU $13
 
 ; Menu order also determines the destination sent with JOIN.
 DEF PO_MODE_MENU        EQU 0

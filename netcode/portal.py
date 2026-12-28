@@ -28,9 +28,14 @@ from flask import (
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from . import accounts, activity, listings
+from .constants import MAX_USERS
 from .database import Database
+from .pagination import PAGE_SIZE, page_window
 from .pokemon import TradeError
 
+# Leave room for an Activity connection and a second HTTP request per
+# player. Browser connections never reserve a slot on the game server.
+WEB_SERVER_OPTIONS = {"threads": 4, "connection_limit": 2 * MAX_USERS, "max_request_body_size": 4096}
 USERNAME = re.compile(r"[A-Za-z0-9_-]{3,24}")
 PASSWORD_MIN = 15
 PASSWORD_MAX = 128
@@ -108,18 +113,26 @@ def create_app(database: Database | str | Path, *, public_host: str | None = Non
     dummy = passwords.hash(secrets.token_urlsafe(32))
 
     @app.before_request
-    def load_user():
+    def load_context():
         if public_host and not request.is_secure:
             abort(400)
         g.user = None
-        if request.endpoint == "static" or "uid" not in session:
+        show_activity = request.endpoint == "activity_page"
+        signed = "uid" in session
+        if request.endpoint == "static" or not (signed or show_activity):
             return
+        # Every live refresh still checks account access. Use the same
+        # short read transaction for the public counts and release it
+        # before reading the game roster or rendering the page.
         with database.transaction(write=False) as db:
-            g.user = db.execute("""SELECT id, username FROM accounts
-                                   WHERE id=? AND web_revision=? AND enabled=1""",
-                                (session["uid"], session.get("revision"))).fetchone()
-        if g.user is None:
-            session.clear()
+            if signed:
+                g.user = db.execute("""SELECT id, username FROM accounts
+                                       WHERE id=? AND web_revision=? AND enabled=1""",
+                                    (session["uid"], session.get("revision"))).fetchone()
+                if g.user is None:
+                    session.clear()
+            if show_activity:
+                g.demand = listings.demand(db)
 
     @app.after_request
     def headers(response):
@@ -165,17 +178,20 @@ def create_app(database: Database | str | Path, *, public_host: str | None = Non
 
     @app.get("/activity")
     def activity_page():
-        total, wanted = listings.overview(database)
+        total, wanted = g.demand
         sample = activity.read(database)
         # Guest templates receive counts only. Never send a hidden roster.
         live = None
         if sample:
+            page, pages, offset = page_window(len(sample.available), request.args.get("page", "1"))
             live = {
                 "online": sample.online,
                 "battles": sample.battles,
                 "trades": sample.trades,
                 "available": len(sample.available),
-                "roster": sample.available if g.user else (),
+                "page": page,
+                "pages": pages,
+                "roster": sample.available[offset:offset + PAGE_SIZE] if g.user else (),
             }
         return community_page("activity", live=live, total=total, wanted=wanted)
 
@@ -289,7 +305,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.public_host:
         options.update(url_scheme="https", trusted_proxy="127.0.0.1",
                        trusted_proxy_headers={"x-forwarded-for"}, trusted_proxy_count=1)
-    serve(app, host="127.0.0.1", port=args.port, threads=4, max_request_body_size=4096, **options)
+    serve(app, host="127.0.0.1", port=args.port, **WEB_SERVER_OPTIONS, **options)
     return 0
 
 

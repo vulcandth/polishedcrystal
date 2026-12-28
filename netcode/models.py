@@ -51,7 +51,12 @@ class User:
     lobby_code: bytes | None = field(default=None, repr=False)
     code_deadline: float | None = None
 
+    # A byte ID can be reused. Give each roster membership an opaque local
+    # identity so an old page cannot invite the next occupant of that ID.
+    roster_token: object = field(default_factory=object, repr=False, compare=False)
+
     def leave_lobby(self) -> None:
+        self.roster_token = object()
         self.lobby = constants.Lobby.MENU
         self.lobby_code = None
         self.code_deadline = None
@@ -97,6 +102,8 @@ class User:
             if gender >= constants.NUM_PLAYER_GENDERS:
                 raise ValueError("unknown player gender")
             self.uploaded_chunks = 0
+            if self.otid != otid or self.name != name:
+                self.roster_token = object()
             self.otid, self.party_count, self.gender = otid, count, gender
             self.name[:] = name
             self.mons[:serialization.MON_SPLIT] = mons
@@ -257,3 +264,5 @@ class Session:
     peer_ip: str = ""
     challenge: bytes | None = field(default=None, repr=False)
     visit: Visit | None = field(default=None, repr=False)
+    # Only the IDs and tokens of the last screen, never other players' parties.
+    last_page: dict[int, object] | None = field(default=None, repr=False)

@@ -1,3 +1,4 @@
+{% from "_pager.html" import pager %}
 <div id="live" data-signed="{{ 1 if g.user else 0 }}">
   <section class="panel scoreboard" aria-labelledby="stats-heading">
     <h2 id="stats-heading">Right now
@@ -12,15 +13,15 @@
     {% if not live %}<p>Live player counts are unavailable. You can still browse the GTS.</p>{% endif %}
   </section>
   <div class="panels">
-    <section class="panel lobby">
-      <h2>Public lobby{% if live %}<span class="range">{{ live.available }} available</span>{% endif %}</h2>
+    <section class="panel lobby" id="public-lobby" aria-labelledby="lobby-heading">
+      <h2 id="lobby-heading">Public lobby{% if live %}<span class="range">{{ live.available }} available</span>{% endif %}</h2>
       <div class="body">
         {% if not live %}
         <p>Waiting for an update from the game server.</p>
         {% elif not g.user %}
         <p><a href="{{ url_for('index') }}">Sign in</a> to see the names of available Trainers in the public lobby.</p>
         {% elif live.available %}
-        <ul class="roster">
+        <ul class="roster" aria-label="Available Trainers">
           {% for name in live.roster %}<li>{{ name }}</li>{% endfor %}
         </ul>
         {% else %}
@@ -28,6 +29,7 @@
         {% endif %}
         <p class="tip">Choose <strong>Browse Trainers</strong> in Polished Online to join. Live battles and trades work without an account.</p>
       </div>
+      {% if live and g.user %}{{ pager("Trainer pages", live.page, live.pages, anchor="public-lobby") }}{% endif %}
     </section>
     <section class="panel demand">
       <h2>Most wanted <span class="range">GTS</span></h2>

@@ -26,7 +26,7 @@ PO_FindByRoster:
 	jr z, .offline
 	cp PO_SIGNAL_ERROR
 	jr z, .rejected
-	; Invitations replace the entire LISTUSERS response. Look up the
+	; Invitations replace the entire roster response. Look up the
 	; sender even if they joined since our last successful roster poll.
 	and $7f
 	ld [wPO_Activity], a
@@ -74,7 +74,7 @@ PO_BrowseTrainers:
 .input
 	call PO_LobbyInput
 	bit B_PAD_B, a
-	jr nz, .leave
+	jmp nz, .leave
 	bit B_PAD_A, a
 	jr nz, .select
 	and PAD_CTRL_PAD
@@ -130,14 +130,27 @@ PO_BrowseTrainers:
 	ld hl, wPO_Cursor
 	cp [hl]
 	jr z, .tick
+	ld b, [hl]
 	ld [hl], a
+	xor b
+	and -PO_PAGE_SIZE
+	jr z, .local
+	ld a, [wPO_RosterCommand]
+	cp PO_CMD_LISTPAGE
+	jr nz, .local
+	; Only a page boundary needs a network trip. Discard the old
+	; selection so the server knows this was deliberate navigation.
+	xor a
+	ld [wPO_SelectedID], a
+	jmp .refresh
+.local
 	call PO_SelectTrainer
 	call PO_DrawRoster
 .tick
 	ld hl, wPO_RequestTimer
 	dec [hl]
 	jr nz, .input
-	jr .refresh
+	jmp .refresh
 
 .select
 	ld a, [wPO_PeerCount]
@@ -189,6 +202,21 @@ PO_ResetInput:
 	jmp GetJoypad
 
 PO_IndexTrainers:
+	ld a, [wPO_RosterCommand]
+	cp PO_CMD_LISTPAGE
+	jr nz, .legacy
+	ld a, [wPO_PageCursor]
+	ld [wPO_Cursor], a
+	; The server clears the anchor when the previous selection left.
+	; Suppress an A press queued during that poll, even on ID reuse.
+	ld a, [wPO_PageAnchor]
+	ld [wPO_SelectedID], a
+	ld a, [wPO_PageTotal]
+	ld [wPO_PeerCount], a
+	and a
+	jr z, .empty
+	jr .select
+.legacy
 ; Compact the roster in place, omitting our own server ID. Re-anchor
 ; the cursor by ID so a departure above it cannot change the selection.
 	xor a
@@ -277,7 +305,15 @@ PO_SaveTrainer:
 	jmp PO_TerminateName
 
 PO_TrainerAt:
+	ld b, a
+	ld a, [wPO_RosterCommand]
+	cp PO_CMD_LISTPAGE
+	ld a, b
 	ld hl, wPO_Users
+	jr nz, .index
+	and PO_PAGE_SIZE - 1
+	ld hl, wPO_PageUsers
+.index
 	ld bc, PO_USER_SIZE
 	jmp AddNTimes
 

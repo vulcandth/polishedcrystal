@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import time
 import unicodedata
 from collections.abc import Mapping
@@ -9,10 +10,10 @@ from dataclasses import dataclass
 
 from .database import Database
 from .exchange import GTS_POOL
+from .pagination import PAGE_SIZE, page_window
 from .pokemon import FEMALE, GENDERLESS, MALE, fixed_gender, valid_species
 from .species import NAMES
 
-PAGE_SIZE = 12
 ORDERS = {
     "newest": ("Newest first", "o.created DESC, o.account DESC"),
     "oldest": ("Oldest first", "o.created, o.account"),
@@ -92,15 +93,9 @@ def browse(database: Database, query: Mapping[str, str], owner: int | None) -> P
         filters["sort"] = sort
     else:
         sort = "newest"
-    try:
-        page = int(query.get("page", "1"))
-    except ValueError:
-        page = 1
     with database.transaction(write=False) as db:
         total = db.execute("SELECT count(*)" + pool, args).fetchone()[0]
-        pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
-        page = min(max(1, page), pages)
-        offset = (page - 1) * PAGE_SIZE
+        page, pages, offset = page_window(total, query.get("page", "1"))
         # The level is one byte at offset 31. SQLite substr is 1-based.
         # Neither a party record nor any identifier leaves the query.
         rows = db.execute(
@@ -120,8 +115,12 @@ def browse(database: Database, query: Mapping[str, str], owner: int | None) -> P
 
 
 def overview(database: Database) -> tuple[int, list[tuple[str, int]]]:
-    """At most one row per species, regardless of the number of accounts."""
     with database.transaction(write=False) as db:
-        rows = db.execute(f"SELECT o.wanted, count(*) AS n {GTS_POOL} GROUP BY o.wanted ORDER BY n DESC, o.wanted")
-        ranked = [(NAMES[r["wanted"]], r["n"]) for r in rows]
+        return demand(db)
+
+
+def demand(db: sqlite3.Connection) -> tuple[int, list[tuple[str, int]]]:
+    """Count public listings by species in the caller’s read transaction."""
+    rows = db.execute(f"SELECT o.wanted, count(*) AS n {GTS_POOL} GROUP BY o.wanted ORDER BY n DESC, o.wanted")
+    ranked = [(NAMES[row["wanted"]], row["n"]) for row in rows]
     return sum(n for _, n in ranked), ranked[:5]

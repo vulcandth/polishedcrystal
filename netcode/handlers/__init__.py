@@ -18,6 +18,8 @@ COMMAND_HANDLERS: dict[constants.Command, Handler] = {
     constants.Command.SETINFO: info.handle_setinfo,
     constants.Command.GETINFO: info.handle_getinfo,
     constants.Command.LISTUSERS: lists.handle_list_users,
+    constants.Command.LISTFIRST: lists.handle_list_first,
+    constants.Command.LISTPAGE: lists.handle_list_page,
     constants.Command.BATTLEUSER: battle.handle_battle_user,
     constants.Command.TRADEUSER: trade.handle_trade_user,
     constants.Command.BATTLETURN: battle.handle_battle_turn,

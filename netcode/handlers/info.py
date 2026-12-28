@@ -50,7 +50,9 @@ def handle_setinfo(ctx: CommandContext, data: bytearray) -> bytes:
     payload = bytes(memoryview(data)[2 : 2 + chunk_length])
     user = ctx.current_user()
     try:
-        with lock_users(ctx.state, user.user_id) as (locked_user,):
+        # Roster readers see a coherent card and upload mask. Never hold
+        # the shared roster lock during optional filesystem persistence.
+        with ctx.state.users_lock, lock_users(ctx.state, user.user_id) as (locked_user,):
             try:
                 locked_user.apply_chunk(chunk_id, payload)
             except ValueError:
@@ -62,7 +64,7 @@ def handle_setinfo(ctx: CommandContext, data: bytearray) -> bytes:
                     error=constants.Error.BAD_INFO.name,
                 )
                 return error_response(constants.Error.BAD_INFO)
-            ctx.state.persist_user(locked_user)
+        ctx.state.persist_user(locked_user)
     except UserLookupError:
         ctx.log(
             logging.WARNING,

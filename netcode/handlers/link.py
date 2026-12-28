@@ -41,6 +41,9 @@ def matchmaking_request(ctx: CommandContext, data: bytearray, *, link_type: Link
         with ctx.state.users_lock, lock_users(ctx.state, uid, target_id) as (requester, target):
             if not requester.ready or not target.ready:
                 return error_response(Error.UNKNOWN_USER)
+            page = ctx.session.last_page
+            if page is not None and page.get(target_id) is not target.roster_token:
+                return error_response(Error.UNKNOWN_USER)
             status = matchmaking_status(ctx.state, requester, target)
             if status != Error.OK:
                 ctx.log(logging.INFO, "invite rejected", command=command, target=target_id, error=status.name)
@@ -95,7 +98,9 @@ def maybe_pending_signal(ctx: CommandContext, command: Command, data: bytearray)
     # Consume the entire request even when a signal replaces its response.
     if command in _INVITE_COMMAND.values():
         ctx.require(data, 2)
-    elif command != Command.LISTUSERS:
+    elif command == Command.LISTPAGE:
+        ctx.require(data, 3)
+    elif command not in (Command.LISTUSERS, Command.LISTFIRST):
         return None
 
     with ctx.state.users_lock:

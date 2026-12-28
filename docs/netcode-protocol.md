@@ -6,7 +6,7 @@ See [local setup and controls](../netcode/README.md) for the VibeEmu walkthrough
 
 A request starts with one command byte. Each command determines its own payload length. Responses start with **one length byte**, counting the command or signal and the following data. The length excludes itself. The cartridge issues one request at a time. TCP reads may split a response anywhere, even after the length alone. An empty adapter poll is distinct from a closed socket.
 
-For example, the first Trainer sends `01` and receives `02 01 01`. A list with only this user starts with `10 05 01` and has one 14-byte entry. Values in the command table are hexadecimal. The response column omits the length byte.
+For example, the first Trainer sends `01` and receives `02 01 01`. With no other Trainers, a LISTFIRST request (`12`) receives `04 12 00 00 00`. The legacy list starts with `10 05 01` and includes the caller’s 14-byte entry. Values in the command table are hexadecimal. The response column omits the length byte.
 
 | ID | Command | Request after ID | Response |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 | 02 | WONDERTRADE | — | Reserved, returns unknown command. Online Wonder Trade uses SECURE. |
 | 03 | SETINFO | chunk number, chunk bytes | `03` |
 | 04 | GETINFO | target ID, chunk number | `04`, chunk bytes |
-| 05 | LISTUSERS | — | `05 count`, then one entry per visible, ready Trainer |
+| 05 | LISTUSERS | — | `05 count` and up to 18 entries including the caller (legacy) |
 | 06 | BATTLEUSER | target ID | `06 00` while waiting, otherwise `06 host client` |
 | 07 | TRADEUSER | target ID | `07 00` while waiting, otherwise `07 host client` |
 | 08 | GETBATTLE | — | Reserved, currently returns unknown command |
@@ -28,6 +28,8 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 | 0F | FINDPARTNER | — | `0F 00` while searching, otherwise `0F` and one 14-byte Trainer entry |
 | 10 | CORNER | — | `10` and 16 challenge bytes when enabled and in MENU |
 | 11 | SECURE | [Trade Corner record](trade-corner-protocol.md) | `11` and a sealed reply, or an error signal that ends the visit |
+| 12 | LISTFIRST | — | `12 total cursor 00` and up to four Trainer entries |
+| 13 | LISTPAGE | cursor, anchor ID | `13 total cursor retained_id` and up to four Trainer entries |
 
 ## Profiles and roster
 
@@ -47,9 +49,22 @@ Older clients skip MENU and default to the public roster. If the server answers 
 | 2 | 235 | First five 47-byte party mail records |
 | 3 | 47 | Sixth mail record |
 
-A complete profile is **717 bytes**. Chunk 0 starts a new upload. LISTUSERS, matchmaking and GETINFO only expose complete profiles. GETINFO_VER can report a partial update. Every successful chunk advances the version by one. Compare the low byte modulo 256.
+A complete profile is **717 bytes**. Chunk 0 starts a new upload. Roster requests, matchmaking and GETINFO only expose complete profiles. GETINFO_VER can report a partial update. Every successful chunk advances the version by one. Compare the low byte modulo 256.
 
-Each roster entry contains a server ID, a big-endian Trainer ID and an 11-byte name. The one-byte length allows up to 18 entries, since `2 + 18 × 14 = 254`. The server returns them in connection order, including the caller. The cartridge omits its own ID, tracks the selected Trainer by server ID and shows four other Trainers per page.
+Each roster entry is 14 bytes. It contains a server ID, a big-endian Trainer ID and an 11-byte name.
+
+### Trainer pages
+
+LISTFIRST selects the first other Trainer. LISTPAGE takes a zero-based cursor in the **entire** visible list and an anchor ID. Both replies count ready Trainers in connection order in the caller’s public lobby or private room, excluding the caller. At capacity this gives 127 peers across 32 pages. The empty response has zero total, cursor and retained ID.
+
+- On a page turn, send the desired cursor and a zero anchor. The server clamps the cursor to the last remaining Trainer if necessary. Moving within the displayed page requires no request.
+- On refresh, send the cursor and the selected server ID. If that Trainer from the previous page is still present, the reply gives their current position and echoes the ID, even if the page changed. Otherwise the retained ID is zero and the ROM discards a queued A press.
+- The first index on the page is `cursor - cursor % 4`. Send `min(4, total - first)` whole entries. The length byte counts the four header bytes and entries, at most 60 bytes. For example, with nine peers, `13 08 00` requests the last page and receives `12 13 09 08 00` followed by one card.
+- The server remembers the identities of just the last page for each connection. A new membership, a changed name or Trainer ID, or a recycled server ID invalidates a stale selection. The server checks this when retaining an anchor and when sending an invitation.
+
+LISTFIRST is a one-byte capability probe. If a server replies `81 01` (unknown command), use LISTUSERS for the rest of that connection. Pre-MENU servers use LISTUSERS directly. Only send the two LISTPAGE arguments after a successful page response. Other errors and malformed replies do not trigger fallback.
+
+Legacy LISTUSERS returns at most 18 entries (`2 + 18 × 14 = 254`). A visible caller always gets its own entry, even when it connected after the first 18 Trainers. Older games remove that entry and browse up to 17 peers locally.
 
 ## Choosing a destination
 
@@ -62,9 +77,9 @@ MENU leaves the current roster or cancels a search or pending invitation. An acc
 | `06` | Link Code | One battle partner with this code |
 | `07` | Link Code | One trade partner with this code |
 
-All zeroes are valid in every destination. The destination separates public play, rooms, battles and trades. LISTUSERS returns an empty roster in the menu and during a direct match. BATTLEUSER and TRADEUSER require a shared roster. GETINFO and GETINFO_VER require either a shared roster or an accepted direct link with the target. Inaccessible IDs return the same error as unknown IDs.
+All zeroes are valid in every destination. The destination separates public play, rooms, battles and trades. All three list commands return an empty roster in the menu and during a direct match. BATTLEUSER and TRADEUSER require a shared roster. GETINFO and GETINFO_VER require either a shared roster or an accepted direct link with the target. Inaccessible IDs return the same error as unknown IDs.
 
-A room has no owner or stored record. Members remain in it after a link. The last departure removes the room. All destinations share the same pool of 18 connections.
+A room has no owner or stored record. Members remain in it after a link. The last departure removes the room. All destinations share the same pool of 128 game connections, including visits to Teala. Browser sessions use no game slots.
 
 ## One-to-one Link Codes
 
@@ -76,7 +91,7 @@ A room has no owner or stored record. Members remain in it after a link. The las
 ## Invitations
 
 1. BATTLEUSER or TRADEUSER creates a pending pair with the sender as host. The sender polls SETREPLY with WAIT.
-2. The invitee's next LISTUSERS, BATTLEUSER or TRADEUSER can receive `86 host` (battle) or `87 host` (trade) in place of the normal response. There is no idle push. The server consumes the original command's entire request before returning the signal.
+2. The invitee's next LISTFIRST, LISTPAGE, LISTUSERS, BATTLEUSER or TRADEUSER can receive `86 host` (battle) or `87 host` (trade) in place of the normal response. There is no idle push. The server consumes the original command's entire request before returning the signal.
 3. The invitee reads chunk 0 to display the name and Trainer ID, then sends SETREPLY. Mirroring the same invitation to the host also accepts it. The ROM can withdraw an invitation while waiting and automatically cancels unanswered outgoing invitations after about 30 seconds.
 4. Once accepted, each console receives the host and client IDs, checks them against its selected partner and downloads all four chunks plus the version. The host uses the external serial clock role.
 5. Rejection, withdrawal or a disconnect releases the pair. The remaining participant can receive the reason on its next reply or turn poll.

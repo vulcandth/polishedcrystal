@@ -197,3 +197,48 @@ def test_public_search_is_read_only_and_escapes_input(site):
     with db.transaction(write=False) as con:
         assert con.execute("SELECT count(*) FROM accounts").fetchone()[0] == 0
         assert con.execute("SELECT count(*) FROM offers").fetchone()[0] == 0
+
+
+def test_only_signed_in_viewers_can_page_public_trainers(site):
+    db, app = site
+    guest, signed = app.test_client(), app.test_client()
+    register(signed)
+    names = tuple(f"User{i:03}" for i in range(1, 129))
+    activity.publish(db, activity.Activity(128, 0, 0, names))
+    for headers in ({}, {"X-Update": "live"}):
+        public = guest.get("/activity?page=2", headers=headers).data
+        assert b"128 available" in public and b"Trainer pages" not in public
+        assert not re.findall(rb"User\d{3}", public)
+        found = []
+        for n in range(1, 12):
+            response = signed.get(f"/activity?page={n}", headers=headers)
+            assert response.status_code == 200
+            assert f"Page {n} of 11".encode() in response.data
+            assert (b'rel="prev"' in response.data) == (n > 1)
+            assert (b'rel="next"' in response.data) == (n < 11)
+            assert b'id="public-lobby"' in response.data
+            assert b"#public-lobby" in response.data
+            group = re.findall(r"User\d{3}", response.get_data(as_text=True))
+            assert len(group) == (12 if n < 11 else 8)
+            found.extend(group)
+        assert tuple(found) == names
+    activity.publish(db, activity.Activity(13, 0, 0, names[:13]))
+    last = signed.get("/activity?page=11", headers={"X-Update": "live"}).data
+    assert b"Page 2 of 2" in last and b"User013" in last and b"User012" not in last
+    for invalid in ("-3", "unknown", "0"):
+        assert b"Page 1 of 2" in signed.get(f"/activity?page={invalid}").data
+    activity.publish(db, activity.Activity(0, 0, 0, ()))
+    assert b"Trainer pages" not in signed.get("/activity?page=11").data
+
+
+def test_expired_session_loses_the_roster_on_the_next_page_refresh(site):
+    db, app = site
+    signed = app.test_client()
+    register(signed)
+    names = tuple(f"User{i:03}" for i in range(1, 14))
+    activity.publish(db, activity.Activity(13, 0, 0, names))
+    assert b"User013" in signed.get("/activity?page=2").data
+    with db.transaction() as con:
+        con.execute("UPDATE accounts SET web_revision=web_revision+1")
+    stale = signed.get("/activity?page=2", headers={"X-Update": "live"}).data
+    assert b"13 available" in stale and b"Trainer pages" not in stale and b"User013" not in stale

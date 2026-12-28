@@ -118,3 +118,34 @@ def test_busy_reader_preserves_last_snapshot_and_cleans_up(tmp_path, monkeypatch
         activity.publish(db, old)
     assert activity.read(db) == new
     assert list(tmp_path.glob("*.po-activity")) == [path]
+
+
+def test_full_lobby_with_escaped_names_fits_snapshot(tmp_path):
+    db = Database(tmp_path / "corner.sqlite")
+    sample = activity.Activity(128, 0, 0, ("É" * 10,) * 128)
+    activity.publish(db, sample)
+    assert activity.read(db) == sample
+    activity._path(db).write_bytes(b" " * (activity.MAX_SAMPLE_BYTES + 1))
+    assert activity.read(db) is None
+
+
+def test_activity_reader_retries_brief_sharing_violation_without_reusing_names(tmp_path, monkeypatch):
+    db = Database(tmp_path / "corner.sqlite")
+    sample = activity.Activity(1, 0, 0, ("Mira",))
+    activity.publish(db, sample)
+    read = activity._read_sample
+    blocked = 2
+
+    def busy(path):
+        nonlocal blocked
+        if blocked:
+            blocked -= 1
+            raise PermissionError("busy")
+        return read(path)
+
+    monkeypatch.setattr(activity, "_read_sample", busy)
+    assert activity.read(db) == sample
+    blocked = 8
+    assert activity.read(db) is None
+    activity.publish(db, activity.Activity(0, 0, 0, ()))
+    assert activity.read(db) == activity.Activity(0, 0, 0, ())
