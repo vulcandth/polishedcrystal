@@ -1,0 +1,35 @@
+; Trade Corner. The first three palettes are the frame, the electric
+; background and light text on black. The last two hold the menu minis.
+if !DEF(MONOCHROME)
+	RGB 31,31,31,  12,26,31,   5,20,24,   0, 0, 0
+	RGB 31,31,31,  12,26,31,  10,25,30,   0, 0, 0
+	RGB  0, 0, 0,   5,20,24,  12,26,31,  31,31,31
+else
+	MONOCHROME_RGB_FOUR
+	MONOCHROME_RGB_FOUR
+	RGB_MONOCHROME_BLACK
+	RGB_MONOCHROME_DARK
+	RGB_MONOCHROME_LIGHT
+	RGB_MONOCHROME_WHITE
+endc
+rept 2
+if !DEF(MONOCHROME)
+	RGB 31,31,31,  21,21,21,  10,10,10,   0, 0, 0
+else
+	MONOCHROME_RGB_FOUR
+endc
+endr
+
+; Selection brackets, scrollbar and caught marker.
+if !DEF(MONOCHROME)
+	RGB  0, 0, 0,  17,23, 6,  12,19, 4,   0, 0, 0
+	RGB  0, 0, 0,  31,31,31,  31,15, 9,  31, 7, 6
+	RGB  0, 0, 0,  31,31,31,  31,27,27,  31,11, 9
+else
+rept 3
+	RGB_MONOCHROME_BLACK
+	RGB_MONOCHROME_WHITE
+	RGB_MONOCHROME_LIGHT
+	RGB_MONOCHROME_DARK
+endr
+endc

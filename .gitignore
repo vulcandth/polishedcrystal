@@ -15,6 +15,7 @@ gfx/pokemon/*/bitmask.asm
 gfx/pokemon/*/frames.asm
 gfx/overworld/cable_car/*.bin
 gfx/overworld/cable_car/bg.tilemap
+gfx/mobile/havewant.tilemap
 gfx/pokedex/*.bin
 gfx/stats/*.bin
 gfx/title/suicune_unowns.tilemap

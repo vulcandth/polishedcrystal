@@ -13,7 +13,7 @@
       {% if groups and info.expires %}
         <div id="setup" data-lifetime="{{ lifetime }}">
           <h3>One-time key</h3>
-          <p>Choose <strong>Trade Corner</strong> in-game. Enter each row in order, then press <strong>Start</strong>.</p>
+          <p>At Teala’s desk, choose <strong>Online Wonder</strong> or <strong>Trade Corner GTS</strong>. Link your save, enter the four rows, then press <strong>Start</strong>.</p>
           <div class="passkey" aria-label="Pairing key">
             {% for group in groups %}<code>{{ group }}</code>{% endfor %}
           </div>
@@ -23,10 +23,10 @@
         <img class="spot" src="{{ url_for('static', filename='adapter.svg') }}" width="176" height="112" alt="">
         {% if info.paired %}
           <h3>Save linked</h3>
-          <p>Open Trade Corner in-game to reconnect automatically. Keep your latest save private.</p>
+          <p>Visit Teala on 1F of Goldenrod’s PokéCom Center. Either online option reconnects this save. Keep your latest save private.</p>
         {% else %}
           <h3>{{ "Reconnect your save" if info.state != 'idle' else "Pair your save" }}</h3>
-          <p>Go to the right-hand desk upstairs in a Pokémon Center and open <strong>Trade Corner</strong>.</p>
+          <p>Talk to <strong>Teala</strong> on the first floor of Goldenrod’s PokéCom Center. Choose <strong>Online Wonder</strong> or <strong>Trade Corner GTS</strong>.</p>
         {% endif %}
       {% endif %}
       {% if not info.paired or info.expires %}

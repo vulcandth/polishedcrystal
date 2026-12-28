@@ -195,8 +195,8 @@ GameFreakProgrammerText:
 	text "Who, me? I'm the"
 	line "Programmer."
 
-	para "Use the Wonder"
-	line "Trade Hub!"
+	para "Try Wonder Trade"
+	line "in Goldenrod!"
 	done
 
 GameFreakCharacterDesignerText:

@@ -5,9 +5,9 @@ The live profile and turn formats remain compatible with the earlier server. `ne
 | Combination | Behavior |
 | --- | --- |
 | Older client on the updated server | Uploads its profile directly into the public lobby. |
-| Updated client on a pre-menu server | Asks before uploading a public profile. |
-| Updated client on a server with MENU only | Offers live destinations and Leave. |
-| Updated client on a server with Trade Corner | Also offers Trade Corner. B opens the leave prompt. No credential is needed for live activities. |
+| Updated client on a pre-menu server | Upstairs, asks before uploading a public profile. Teala reports that Trade Corner is unavailable. |
+| Updated client on a server with MENU only | Live play works upstairs. Teala reports that Trade Corner is unavailable. |
+| Updated client on a server with Trade Corner | Teala on Goldenrod PokéCom Center 1F offers Online Wonder and Trade Corner GTS. Live activities upstairs still work as a guest. |
 
 `engine/mobile/protocol.asm` sends one command at a time. A response begins with a one-byte count. Each handler reads exactly its expected bytes, even when a command arrives in fragments. For a live link, `PO_UploadProfile` sends acknowledged chunks 0–3. `PO_ListUsers` validates the roster count, response size and complete trainer entries.
 

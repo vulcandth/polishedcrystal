@@ -146,7 +146,7 @@ clean: tidy
 	find gfx/pokemon -mindepth 1 \( -name 'bitmask.asm' -o -name 'frames.asm' \
 		-o -name 'front.animated.tilemap' -o -name 'front.dimensions' \) -delete
 	find data/tilesets -name '*_collision.bin' -delete
-	$(RM) gfx/overworld/cable_car/bg.tilemap gfx/overworld/cable_car/cable_car.bin
+	$(RM) gfx/overworld/cable_car/bg.tilemap gfx/overworld/cable_car/cable_car.bin gfx/mobile/havewant.tilemap
 	$(MAKE) clean -C tools/
 
 tidy:
@@ -325,6 +325,10 @@ gfx/trade/link_cable.2bpp: tools/gfx += --remove-duplicates --remove-whitespace
 gfx/trade/poof_cable.2bpp: gfx/trade/poof.2bpp gfx/trade/cable.2bpp ; $Qcat $^ > $@
 gfx/trade/game_boy_cable.2bpp: gfx/trade/game_boy.2bpp gfx/trade/link_cable.2bpp ; $Qcat $^ > $@
 gfx/trade/trade_screen.2bpp: gfx/trade/border.2bpp gfx/trade/textbox.2bpp ; $Qcat $^ > $@
+gfx/mobile/havewant.2bpp gfx/mobile/havewant.tilemap: RGBGFXFLAGS += --unique-tiles
+gfx/mobile/havewant.tilemap: gfx/mobile/havewant.png
+	$Q$(RGBGFX) -c dmg $(RGBGFXFLAGS) -t $@ $<
+
 gfx/mobile/ball.2bpp: tools/gfx += --remove-whitespace
 gfx/mobile/lobby_frame.2bpp: tools/gfx += --remove-whitespace
 gfx/mobile/ball_poof_cable.2bpp: gfx/mobile/ball.2bpp gfx/trade/poof.2bpp gfx/trade/cable.2bpp ; $Qcat $^ > $@

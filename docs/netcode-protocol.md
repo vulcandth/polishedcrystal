@@ -31,7 +31,10 @@ For example, the first Trainer sends `01` and receives `02 01 01`. A list with o
 
 ## Profiles and roster
 
-Server IDs are single bytes from 1 to 255. They are independent of the two-byte in-game Trainer ID. The allocator skips live IDs when it wraps. The server reserves a slot at connection. The client sends STATUS and probes with MENU, keeping the Trainer out of the public roster. A successful MENU allows the single-byte CORNER probe. A server with Trade Corner enabled receives the four acknowledged SETINFO messages only when the client chooses a live mode. The client refreshes that profile after a Trade Corner visit. Guest servers that decline the probe use the original upload at registration.
+Server IDs are single bytes from 1 to 255. They are independent of the two-byte in-game Trainer ID. The allocator skips live IDs when it wraps. The server reserves a slot at connection. On a new connection, the client sends STATUS and probes with MENU, keeping the Trainer out of the public roster.
+
+- **Live lobby (2F)** — Wait until the player chooses a live destination before sending the four acknowledged SETINFO messages. A server without MENU requires the player’s consent to enter the public roster before the upload.
+- **Teala (Goldenrod PokéCom Center 1F)** — After MENU, send the single-byte CORNER probe. Stay hidden and skip SETINFO for the entire visit. If either command is unsupported, show the unavailable message and disconnect.
 
 Trade Corner takes its own encrypted party snapshot. A public profile, a lobby ID, a room code and a Trainer ID cannot authorize an account action. MENU and JOIN discard the secure visit.
 

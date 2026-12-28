@@ -64,6 +64,12 @@ DEF MOBILE_CONFIG_IS_REGISTERED EQU $81
 	const_def
 	const MOBILE_LIGHTS_CYCLE_DOWN_F ; 0
 
+; Selected by the receptionist before opening an adapter session.
+	const_def
+	const MOBILE_SERVICE_LOBBY
+	const MOBILE_SERVICE_WONDER
+	const MOBILE_SERVICE_GTS
+
 ; LISTUSERS has a one-byte payload size (command + count + records).
 DEF PO_USER_SIZE EQU 3 + NAME_LENGTH
 DEF PO_MAX_USERS EQU ($ff - 2) / PO_USER_SIZE

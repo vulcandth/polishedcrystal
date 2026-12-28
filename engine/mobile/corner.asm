@@ -13,28 +13,26 @@ DEF TC_MON_SIZE EQU PARTYMON_STRUCT_LENGTH + MON_NAME_LENGTH + NAME_LENGTH
 assert TC_MON_SIZE == 70
 assert wTempMonOT + NAME_LENGTH - wTempMon == TC_MON_SIZE
 
-TC_Probe:
-	; One byte only. Guests can keep playing on older and plain servers.
-	call TC_Who
-	jr nc, .enabled
-	ld a, b
-	and a
-	scf
-	ret z
-	xor a
-	ret
-.enabled
-	ld a, 1
-	ld [wTC_Enabled], a
-	xor a
-	ret
-
 TC_Who:
 	ld a, PO_CMD_CORNER
 	lb bc, 1, 17
 	jmp PO_ExchangeFixed
 
 TC_Visit:
+	; Stay hidden from live players. Never send SETINFO or fall back to
+	; the public roster when the server does not offer Trade Corner.
+	call PO_EnterMenu
+	call nc, TC_Who
+	jr nc, .available
+	ld a, b
+	and a
+	scf
+	ret z
+	ld de, .Unavailable
+	jmp TC_Notice
+.Unavailable:
+	db "Trade Corner is<NEXT>unavailable.@"
+.available
 	call TC_Connect
 	push af
 	ld a, [wPO_Content] ; keep only the error code across the wipe
@@ -291,23 +289,38 @@ TC_NewOffer:
 	xor a
 	rst ByteFill
 	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr z, .wanted
+.offer
+	call TC_PickParty
+	jr nz, .picked
+	ld a, [wTC_Action]
 	and a
-	jr z, .party
+	ret z ; leave Online Wonder Trade
+	jr TC_NewOffer
+.picked
+	ld a, [wTC_Action]
+	and a
+	jr z, .confirm
+.wanted
 	call TC_PickSpecies
-	ret z
-	call TC_PickGender
-	ret z
+	jr nz, .chosen
 	ld a, [wTC_Action]
 	cp TC_SEARCH
-	jr nz, .party
+	jr z, TC_NewOffer
+	jr .offer
+.chosen
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr nz, .confirm
 	call TC_Browse
 	ret c
-	ret z
-.party
+	jr z, TC_NewOffer
 	call TC_PickParty
-	ret z
+	jr z, TC_NewOffer
+.confirm
 	call TC_ConfirmOffer
-	ret z
+	jr z, TC_NewOffer ; reconsider without reconnecting
 	ld de, .PleaseWait
 	call TC_Wait
 	; Stage one full party record. Nothing can match it before the
@@ -382,7 +395,7 @@ TC_Browse:
 	ld a, [hli]
 	or [hl]
 	jr z, .none
-	call TC_ShowListing
+	call TC_ShowCard
 	ret z
 	bit B_PAD_A, a
 	jr z, TC_Browse
@@ -405,7 +418,8 @@ TC_SaveAndSync:
 TC_Pickup:
 	cp TC_RETURNED + 1
 	jmp nc, PO_BadInfo
-	call TC_ShowStatus
+.card
+	call TC_ShowCard
 	ret z
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH
@@ -415,7 +429,7 @@ TC_Pickup:
 	dec a
 	jr nz, .pickup
 	call TC_ConfirmWithdraw
-	ret z
+	jr z, .card
 	ld a, 1
 	jr .fetch
 .pickup

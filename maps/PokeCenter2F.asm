@@ -71,11 +71,16 @@ PokeCenter2FLeaveColosseumScene:
 
 LinkReceptionistScript_Mobile:
 	opentext
-	readvar VAR_PARTYCOUNT
-	iffalsefwd .NoParty
 	writetext Text_MobileReceptionistIntro
 	yesorno
-	iffalsefwd .Cancel
+	iffalse_endtext
+	setval MOBILE_SERVICE_LOBBY
+	; fallthrough
+MobileReceptionist_Connect:
+	; Teala and the live lobby share adapter setup, saving and cleanup.
+	writemem wMobileService
+	readvar VAR_PARTYCOUNT
+	iffalsefwd .NoParty
 	writetext Text_PleaseWait
 	special Mobile_Init
 	special Special_CheckMobileAvailability
@@ -86,7 +91,7 @@ LinkReceptionistScript_Mobile:
 	special Special_TryQuickSave
 	iffalsefwd .Aborted
 	writetext Text_ConnectingToServer
-	callasm PCMA_ConnectAndListPlayers
+	callasm PCMA_Connect
 	ifequalfwd $1, .Aborted
 	ifequalfwd $2, .ConnectionLost
 	ifequalfwd $3, .ISPLoginFailure
@@ -113,7 +118,7 @@ LinkReceptionistScript_Mobile:
 	closetext
 	end
 
-PCMA_ConnectAndListPlayers:
+PCMA_Connect:
 	; Login to ISP
 	farcall Mobile_ISPLogin
 	ld a, 3

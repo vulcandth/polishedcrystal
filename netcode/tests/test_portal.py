@@ -43,6 +43,7 @@ def issue(client):
     result = post(client, "/pair")
     groups = re.findall(rb"<code>([A-F0-9]{8})</code>", result.data)
     assert result.status_code == 200 and len(groups) == 4
+    assert b"Online Wonder" in result.data and b"Trade Corner GTS" in result.data
     return bytes.fromhex(b"".join(groups).decode())
 
 
@@ -93,6 +94,9 @@ def test_website_to_cartridge_to_website(site):
     register(mira)
     register(other, "Quinn")
     assert mira.get("/status").json["state"] == "idle"
+    directions = mira.get("/").data
+    assert b"Teala" in directions and b"first floor" in directions and b"Goldenrod" in directions
+    assert b"upstairs" not in directions
     secret = issue(mira)
     code = secret.hex().upper()
     with mira.session_transaction() as session:
@@ -107,6 +111,7 @@ def test_website_to_cartridge_to_website(site):
         game.sync(user)
         after = mira.get("/status").json
         assert after["paired"] and not after["expires"] and before["version"] != after["version"]
+        assert b"Teala" in mira.get("/").data
         ticket = game.exchange(Action.DEPOSIT, DEPOSIT.pack(0, 19, 0, EMPTY) + party_record(user, 0))
         assert mira.get("/status").json["state"] == "staged"
         remove(user)

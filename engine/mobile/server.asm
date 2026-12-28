@@ -31,7 +31,6 @@ DEF PO_MODE_PUBLIC      EQU 1
 DEF PO_MODE_LINK        EQU 2 ; JOIN sends the activity instead
 DEF PO_MODE_ROOM        EQU 3
 DEF PO_MODE_LEGACY      EQU 4 ; public roster on servers without MENU
-DEF PO_MODE_CORNER      EQU 5 ; always hidden from rosters
 
 DEF PO_SIGNAL_ERROR       EQU $81
 DEF PO_SIGNAL_ASKBATTLE   EQU $86
@@ -158,6 +157,9 @@ PO_Lobby:
 	call PO_GetStatus
 	jr c, .offline
 	jr z, .closed
+	ld a, [wMobileService]
+	and a
+	jr nz, .teala
 	; Select the lobby before advertising a complete profile. Players
 	; entering codes must never briefly appear in the public roster.
 	ld a, [wPO_Mode]
@@ -166,16 +168,11 @@ PO_Lobby:
 	call PO_ProbeMenu
 	jr c, .registration_error
 	jr nz, .disconnect
-.upload
-	; On a capable server, defer the plaintext guest upload until the
-	; trainer actually chooses a live activity.
-	ld a, [wTC_Enabled]
-	and a
-	jr z, .guest
+	; Only legacy servers need the profile before opening the roster.
 	ld a, [wPO_Mode]
 	and a
 	jr z, .roster
-.guest
+.upload
 	call PO_UploadProfile
 	jr c, .registration_error
 	ld a, [wPO_BattleResult]
@@ -215,6 +212,10 @@ PO_Lobby:
 	jr z, .offline
 	ld a, [wPO_Content]
 	call PO_ShowError
+	jr .disconnect
+.teala
+	call TC_Visit
+	jr c, .offline
 	jr .disconnect
 .closed
 	call PO_ShowClosed
@@ -313,5 +314,6 @@ INCLUDE "engine/mobile/keypad.asm"
 INCLUDE "engine/mobile/secure.asm"
 INCLUDE "engine/mobile/corner.asm"
 INCLUDE "engine/mobile/corner_ui.asm"
+INCLUDE "engine/mobile/havewant.asm"
 INCLUDE "engine/mobile/matchup.asm"
 INCLUDE "engine/mobile/trade_link.asm"

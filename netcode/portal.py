@@ -35,11 +35,11 @@ USERNAME = re.compile(r"[A-Za-z0-9_-]{3,24}")
 PASSWORD_MIN = 15
 PASSWORD_MAX = 128
 STATES = {
-    "idle": ("No deposit", "Choose Wonder Trade or GTS Deposit at the in-game Trade Corner."),
-    "staged": ("Check your save", "Return to Trade Corner with your latest save to finish the deposit."),
-    "waiting": ("Waiting for a match", "You can go offline. Return to Trade Corner to check or take it back."),
-    "matched": ("Ready for pickup", "Make room in your party, then choose Collect at Trade Corner."),
-    "returned": ("Ready to return", "Your original Pokémon is waiting for you at Trade Corner."),
+    "idle": ("No deposit", "Choose Online Wonder for a surprise or Trade Corner GTS to request a Pokémon."),
+    "staged": ("Check your save", "Return to Teala with your latest save to finish the deposit."),
+    "waiting": ("Waiting for a match", "You can go offline. Return to Teala to check on your Pokémon or take it back."),
+    "matched": ("Ready for pickup", "Make room in your party, then return to Teala and press A to collect."),
+    "returned": ("Ready to return", "Teala has your original Pokémon. Make room in your party and press A to collect."),
 }
 
 

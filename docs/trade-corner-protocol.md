@@ -22,7 +22,7 @@ All integers are unsigned, big-endian. Receive the full response using the exist
 | `10` CORNER | Empty | `10` and 16 random challenge bytes when available |
 | `11` SECURE | Record | `11` and record |
 
-A one-byte availability probe after MENU has no account identifier. The game obtains another challenge immediately before login. Only a hidden menu connection can use Trade Corner. A server without the service returns an error. Cleartext errors abort the operation and cannot trigger a party or receipt update.
+Only Teala’s Online Wonder and Trade Corner GTS options issue the one-byte CORNER probe after MENU. The probe has no account identifier. The upstairs live lobby skips it. The game obtains another challenge immediately before login. Only a hidden menu connection can use Trade Corner. A server without the service returns an error. Cleartext errors abort the operation and cannot trigger a party or receipt update.
 
 A record consists of an eight-byte public handle, one-byte sealed length, 16-byte synthetic IV and ciphertext. The sealed length includes the IV and is 48–128 bytes in multiples of 16. The longest request including the command is **138 bytes**.
 

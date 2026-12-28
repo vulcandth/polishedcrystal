@@ -144,7 +144,7 @@ details { border-top: 2px dashed #cadbea; padding-top: 17px; margin-top: 22px; f
 .passkey code:nth-child(even) { color: #ffdb65; }
 .expiry { font-size: 14px; text-align: center; }
 #timer { font-variant-numeric: tabular-nums; font-weight: bold; white-space: nowrap; }
-.type { text-transform: uppercase; display: block; font-weight: bold; color: var(--cobalt); margin-bottom: 5px; }
+.type { display: block; font-weight: bold; color: var(--cobalt); margin-bottom: 5px; }
 .trade dl { margin: 18px 0; }
 .trade dl div { padding: 10px 0; border-top: 2px dashed #cadbea; }
 .trade dl div:last-child { border-bottom: 2px dashed #cadbea; }

@@ -867,7 +867,7 @@ wTC_Selection:: db
 wTC_Help:: dw
 wTC_Slot:: db
 wTC_Action:: db
-wTC_Dex:: dw
+wTC_Dex:: dw ; zero-based index in AlphabeticalPokedexOrder
 wTC_Request::
 wTC_Wanted:: dw
 wTC_Preference:: db
@@ -904,6 +904,8 @@ wTC_WorkEnd::
 wMobileConnectionID:: db
 wMobileSessionEnabled:: db ; countdown to next adapter keep-alive
 
+wMobileService:: db ; live lobby upstairs or one of Teala's online services
+
 wPO_Lobby::
 wPO_Cursor:: db ; zero-based index among other trainers
 wPO_PeerCount:: db
@@ -924,7 +926,6 @@ wPO_MenuCursor:: db
 wPO_Key:: db ; keypad position in row order
 wPO_CodeLength:: db
 wPO_Code:: ds PO_CODE_LENGTH
-wTC_Enabled:: db ; the adapter is connected to a Trade Corner server
 wPO_GuestReady:: db ; a fresh profile was sent for live activities
 wPO_LobbyEnd::
 wPO_UserID:: db

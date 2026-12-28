@@ -184,6 +184,66 @@ WonderTradeReceptionistScript:
 	waitbutton
 	setevent EVENT_INTRODUCED_TEALA
 .introduced
+	writetext .ChooseText
+	loadmenu .Menu
+	verticalmenu
+	closewindow
+	ifequalfwd 1, .Offline
+	ifequalfwd 2, .Wonder
+	ifequalfwd 3, .GTS
+	closetext
+	end
+
+.Wonder:
+	writetext .WonderText
+	yesorno
+	iffalse_endtext
+	setval MOBILE_SERVICE_WONDER
+	farsjump MobileReceptionist_Connect
+
+.GTS:
+	writetext .GTSText
+	yesorno
+	iffalse_endtext
+	setval MOBILE_SERVICE_GTS
+	farsjump MobileReceptionist_Connect
+
+.Menu:
+	db MENU_BACKUP_TILES
+	menu_coords 0, 2, 19, 11
+	dw .Options
+	db 1
+
+.Options:
+	db $80
+	db 4
+	db "Wonder Trade@"
+	db "Online Wonder@"
+	db "Trade Corner GTS@"
+	db "Cancel@"
+
+.ChooseText:
+	text "Which service"
+	line "would you like?"
+	done
+
+.WonderText:
+	text "Online Wonder"
+	line "Trade finds you a"
+	cont "random partner."
+
+	para "Connect now?"
+	done
+
+.GTSText:
+	text "Use the GTS to"
+	line "ask for a #mon"
+	cont "or browse offers."
+
+	para "Connect now?"
+	done
+
+.Offline:
 	writetext WonderTradeExplanationText
 	promptbutton
 	special WonderTrade
@@ -210,8 +270,7 @@ WonderTradeReceptionistScript:
 
 WonderTradeIntroText:
 	text "Hello! Welcome to"
-	line "#Com Center"
-	cont "Wonder Trade Hub."
+	line "the Trade Corner!"
 	done
 
 IntroduceTealaText:
@@ -287,7 +346,8 @@ InfoSignScript:
 	line "Administration"
 
 	para "Center:"
-	line "Wonder Trade Hub"
+	line "Trade Corner"
+	cont "Wonder Trade & GTS"
 
 	para "Right:"
 	line "<PK><MN> Judge Machine"
@@ -325,8 +385,8 @@ GoldenrodPokecenter1FSuperNerdText:
 
 GoldenrodPokecenter1FLassText_PidgeyMail:
 	text "I thought up a fun"
-	line "new thing for the"
-	cont "Wonder Trade Hub!"
+	line "new way to use"
+	cont "Wonder Trade!"
 
 	para "I make a Pidgey"
 	line "hold Mail, then"

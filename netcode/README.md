@@ -4,9 +4,11 @@ Visit the right-hand desk on the second floor of a Pokémon Center. The attendan
 
 ![Polished Online menu](../screenshots/online-menu.png) ![Link Trade keypad](../screenshots/online-keypad.png) ![Partner confirmation](../screenshots/online-partner.png) ![Private Room](../screenshots/online-room.png)
 
-**Play as a guest** for live battles, trades, rooms and Link Codes. Servers with [Trade Corner](../docs/trade-corner.md) enabled also offer **Wonder Trade**, **GTS Deposit** and **GTS Search**. These let you leave a Pokémon on the server and come back later. Only Trade Corner needs an account.
+**Play as a guest** for live battles, trades, rooms and Link Codes.
 
-![Trade Corner menu](../screenshots/online-corner.png) ![Website pairing keypad](../screenshots/online-pair.png) ![GTS offer](../screenshots/online-listing.png) ![Pickup notification](../screenshots/online-ready.png)
+For trades you can collect later, talk to **Teala on the first floor of Goldenrod’s PokéCom Center**. Choose **Online Wonder** for a surprise or **Trade Corner GTS** for GTS Deposit and GTS Search. These two options need a [Trade Corner account](../docs/trade-corner.md). **Wonder Trade** remains the original offline service.
+
+![Teala’s menu](../screenshots/online-connected.png) ![Have and Want](../screenshots/online-have-want.png) ![GTS offer](../screenshots/online-listing.png) ![Pickup notification](../screenshots/online-ready.png)
 
 ## Play with a friend
 
@@ -71,7 +73,7 @@ Keep that terminal open while playing. Leave the local port free for the tunnel 
 | --- | --- |
 | Online menu | Up and Down select a destination. A opens it. B asks before going offline. |
 | Link Code or room | Move with the D-pad. A picks a digit. Del or B erases the last digit. B on an empty code goes back. After eight digits, press A on OK or press Start. |
-| Trade Corner | Follow the [pairing and trading instructions](../docs/trade-corner.md). The 32-character setup key uses 0–9 and A–F. Press Start to submit. |
+| Trade Corner (Goldenrod 1F) | Follow the [pairing and trading instructions](../docs/trade-corner.md). The 32-character setup key uses 0–9 and A–F. Press Start to submit. |
 | Trainer list | Up and Down select a Trainer. Left and Right turn pages. A opens Battle or Trade, or refreshes an empty list. B goes back. On older servers, B opens Stay or Leave. |
 | Invitation | Choose Accept or Decline with Up or Down and A. B declines an incoming invitation or cancels your outgoing request. |
 | Battle | The preview shows both teams' available slots. Use the usual battle controls. Choosing Run forfeits the battle. A or B closes the result. |
@@ -93,5 +95,7 @@ For a two-player check in VibeEmu, use disposable saves and try these steps.
 - Start a battle with a fainted first Pokémon. Check that both screens show the same healthy lead. If either party has fainted entirely, both players should return to the lobby.
 - Battle, open a party summary mid-turn, then finish or forfeit. Verify the results agree and a rematch is available without leaving the desk.
 - Disconnect one emulator during a pending invitation or before trade approval. Verify the other can return to the lobby, leave and reconnect.
-- With Trade Corner enabled, pair two different saves. Deposit a Wonder Trade from each, disconnect and restart the server with the same database. Check both accounts, collect each delivery and reload the saves.
-- Try a GTS search and a matching deposit. Test withdrawing an unmatched offer and revoking a pairing. Confirm that guest play still works without a linked save.
+- At Teala’s desk on 1F, try Wonder Trade without an adapter. After the Elite Four, verify that the GS Ball event fires only once.
+- With Trade Corner enabled, pair two different saves at Teala’s desk. Choose Online Wonder on each, make a deposit, disconnect and restart the server with the same database. Check both accounts, collect each delivery and reload the saves.
+- In GTS Deposit, check that the selected Pokémon appears under Have. Scroll the alphabetical list past Zubat, check an extended species such as Annihilape and back out of the gender prompt. Try a GTS search and a matching deposit.
+- Test withdrawing an unmatched offer through the other online option, then try revoking a pairing. Confirm that guest play still works upstairs without a linked save and that a server without a database returns you to Teala.

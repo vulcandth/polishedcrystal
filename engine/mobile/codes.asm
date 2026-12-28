@@ -5,7 +5,7 @@ DEF PO_SEARCH_SECONDS EQU 60
 PO_ProbeMenu:
 	; A single command byte leaves an older server's stream aligned.
 	call PO_EnterMenu
-	jmp nc, TC_Probe
+	ret nc
 	ld a, b
 	cp PO_SIGNAL_ERROR
 	jr nz, .fail
@@ -110,14 +110,6 @@ PO_FindPartner:
 	and a
 	ret z
 	ld [wPO_Mode], a
-	cp PO_MODE_CORNER
-	jr nz, .lobby
-	xor a
-	ld [wPO_GuestReady], a
-	call TC_Visit
-	ret c
-	jr .back
-.lobby
 	cp PO_MODE_PUBLIC
 	jr z, .join
 	cp PO_MODE_ROOM
@@ -137,8 +129,7 @@ PO_FindPartner:
 	ld [wPO_Mode], a
 	jr .menu
 .join
-	; A cancelled code entry or a visit to Trade Corner must never
-	; trigger a guest profile upload. Wait for a live destination.
+	; Wait until a live destination is chosen before sharing a profile.
 	ld a, [wPO_GuestReady]
 	and a
 	jr nz, .ready
@@ -218,11 +209,7 @@ PO_ChooseLobby:
 .select
 	ld a, [wPO_MenuCursor]
 	inc a
-	cp 4 ; Leave on the public-only menu
-	ret nz
-	ld a, [wTC_Enabled]
-	and a
-	ld a, PO_MODE_CORNER
+	cp 4 ; Leave
 	ret nz
 .leave
 	call PO_ConfirmLeave

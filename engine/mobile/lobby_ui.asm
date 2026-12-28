@@ -520,6 +520,14 @@ PO_ShowLoading:
 	db "Receiving party<NEXT>data…@"
 
 PO_ShowJoining:
+	ld a, [wMobileService]
+	and a
+	jr z, .lobby
+	ld de, .Corner
+	jmp TC_Wait
+.Corner:
+	db "Connecting…<NEXT>Please wait.@"
+.lobby
 	call PO_DrawFrame
 	call PO_DrawPhone
 	ld de, .Joining

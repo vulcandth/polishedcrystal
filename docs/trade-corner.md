@@ -1,17 +1,26 @@
 # Trade Corner
 
-Trade Corner lets two players trade at different times. It runs on the same server as live battles, Link Codes and private rooms. Only Trade Corner uses an account. The separate offline Wonder Trade event and the live mobile trade screen keep their original behavior.
+Talk to **Teala** at the Trade Corner on the **first floor of Goldenrod’s PokéCom Center**. You can leave a Pokémon with her and return later, even if the other player is offline. Both online options use the same account, paired save and deposit slot.
 
-The [Japanese Mobile Center's Trade Corner](https://github.com/gb-mobile/pokecrystal-mobile-eng/wiki/Pok%C3%A9mon-Crystal-Mobile-Features#trade-corner-mobile-center) inspired the deposit, requested species and gender, and return visit. Here a player can also ask for a surprise or browse other players' offers.
+| Teala’s menu | What it does |
+| --- | --- |
+| **Wonder Trade** | The original offline Wonder Trade, including the GS Ball event. No adapter or account needed. |
+| **Online Wonder** | Deposit a Pokémon for a surprise trade with another player. |
+| **Trade Corner GTS** | Request a particular Pokémon or browse other players’ offers. |
+| **Cancel** | Leave the desk. |
 
-![Online menu with Trade Corner](../screenshots/online-connected.png) ![Pair a save](../screenshots/online-pair.png) ![Trade choices](../screenshots/online-corner.png)
+Live trades, battles, Link Codes and private rooms are still upstairs at Pokémon Centers. You can use all four as a guest.
+
+![Teala’s menu](../screenshots/online-connected.png) ![GTS choices](../screenshots/online-corner.png)
 
 ## Pair once
 
 1. Use the account site for the **same server as your game**. You can do this on a phone. Create an account or sign in and select **Get pairing key**. Leave this page open.
-2. In a Pokémon Center, go upstairs and speak to the right-hand attendant. Save, connect and choose **Trade Corner**. If it is missing, check that your game and server both support it and the operator has enabled the database.
+2. At Teala’s desk choose **Online Wonder** or **Trade Corner GTS**. Agree to connect and save. If the service is unavailable, check that the server has Trade Corner enabled.
 3. Confirm that this is the save you want to link. Enter the four rows from the website, including any leading zeroes. Use the D-pad to move, **A** to enter a character and **B** to erase. **B** on an empty key goes back. Check the rows and press **Start**.
-4. The game saves a new credential. Check that the account number in the game matches your page. The page updates automatically. Signing out of the website leaves the game paired.
+4. The game saves a new credential. Look for **Paired** on the website. The GTS menu also shows your account number. Signing out of the website leaves the game paired.
+
+![Website pairing keypad](../screenshots/online-pair.png)
 
 The one-time key uses 0–9 and A–F. It expires after ten minutes, after use or when replaced. It works only on the Trade Corner keypad. Keep it private. You never enter your account password on the Game Boy.
 
@@ -19,19 +28,28 @@ The account supports one linked save, one current credential and one outstanding
 
 ## Choose a trade
 
-| Choice | What happens |
-| --- | --- |
-| Wonder Trade | Choose one party member. The server shuffles eligible deposits from different accounts once both have waited at least 30 seconds. The result stays a surprise until pickup. |
-| GTS Deposit | Choose the species you want and, where applicable, a gender preference. Pick your outgoing Pokémon. The server looks for reciprocal offers, including while you are offline. |
-| GTS Search | Choose the species you want to receive. Use Right to cycle through listings, A to select one, and B to go back. Supply the requested Pokémon. If someone else takes the listing first, your Pokémon stays yours. |
+For **Online Wonder**, choose one party member. The server shuffles eligible deposits from different accounts once both have waited at least 30 seconds. The result stays a surprise until pickup.
 
-For species selection use Up or Down for one entry, Left or Right for ten, and Select for fifty. The list wraps. The party screen shows nicknames and levels. Leave at least one conscious, non-Egg party member behind. Remove held items first, including mail. Eggs and the special Spiky-eared Pichu are ineligible. If two party members have the same species, OT ID, DVs and personality data, box one first so the server can tell which one left your party.
+For **Trade Corner GTS**, choose one of two options.
+
+- **GTS Deposit** — Pick your outgoing Pokémon first. It appears beside **Have**. Select the species you want in return, then choose **Either**, **Male** or **Female** when available. The server looks for reciprocal offers, including while you are offline.
+- **GTS Search** — Select the species you want to receive. Each listing shows what you **Get** and what you must **Give**. Press **Right** for the next offer, **A** to select it or **B** to go back. Pick a matching party member. If someone else takes the listing first, your Pokémon stays with you.
+
+![Have and Want in the GTS species picker](../screenshots/online-have-want.png) ![GTS listing](../screenshots/online-listing.png)
+
+The list includes the full Polished Pokédex in alphabetical order. A Poké Ball marks a species you’ve caught. **Up** and **Down** move one entry, **Left** and **Right** move four, and **Select** jumps ahead fifty. The list wraps. Press **B** at the gender prompt to change species.
+
+The layout follows the [Mobile Center’s Trade Corner](https://github.com/gb-mobile/pokecrystal-mobile-eng/blob/pokecrystal-mobile-eng/maps/GoldenrodPokecenter1F.asm) and its [Have/Want picker](https://github.com/gb-mobile/pokecrystal-mobile-eng/blob/pokecrystal-mobile-eng/mobile/mobile_46.asm#L6326-L6358). The [frame](../gfx/mobile/havewant.png) and [selection graphics](../gfx/mobile/havewant_select.png) adapt the supplied screenshot of the [mobile graphics](https://github.com/gb-mobile/pokecrystal-mobile-eng/blob/pokecrystal-mobile-eng/mobile/mobile_5f.asm#L83-L94). The game draws its own Pokémon miniatures, names and gender symbols.
+
+## Deposit and collect
+
+Leave at least one conscious, non-Egg party member behind. Remove held items first, including mail. Eggs and the special Spiky-eared Pichu are ineligible. If two party members have the same species, OT ID, DVs and personality data, box one first so the server can tell which one left your party.
 
 Confirming a deposit **saves and removes** the outgoing Pokémon. Wait for the save to finish. You may then disconnect. A match requires another player and has no guaranteed completion time. The account page shows the deposit and whether a pickup is available.
 
-Revisit Trade Corner with an open party slot. While waiting, press **A** and confirm to take the deposit back. **B** leaves it in place. A completed trade cannot be canceled. Collect it in the game, where ordinary trade evolution rules apply. The website never edits your party.
+Return to Teala with an open party slot and choose **either online option**. She checks your deposit first. While waiting, press **A** and confirm to take it back. **B** leaves it in place. Once a trade has matched, it cannot be canceled. Press **A** to collect it in the game. Ordinary trade evolution rules apply. The website never edits your party.
 
-![Searching for a random match](../screenshots/online-waiting.png) ![GTS listing](../screenshots/online-listing.png) ![Trade ready](../screenshots/online-ready.png)
+![Confirming Online Wonder](../screenshots/online-wonder.png) ![Waiting for a match](../screenshots/online-waiting.png) ![Trade ready](../screenshots/online-ready.png)
 
 The account page shows the original deposit while the server looks for a partner. It keeps a Wonder Trade result secret until you collect it.
 
