@@ -290,7 +290,7 @@ TC_NewOffer:
 	rst ByteFill
 	ld a, [wTC_Action]
 	cp TC_SEARCH
-	jr z, .wanted
+	jr z, .search
 .offer
 	call TC_PickParty
 	jr nz, .picked
@@ -302,17 +302,10 @@ TC_NewOffer:
 	ld a, [wTC_Action]
 	and a
 	jr z, .confirm
-.wanted
 	call TC_PickSpecies
-	jr nz, .chosen
-	ld a, [wTC_Action]
-	cp TC_SEARCH
-	jr z, TC_NewOffer
-	jr .offer
-.chosen
-	ld a, [wTC_Action]
-	cp TC_SEARCH
-	jr nz, .confirm
+	jr z, .offer
+	jr .confirm
+.search
 	call TC_Browse
 	ret c
 	jr z, TC_NewOffer
@@ -383,6 +376,11 @@ TC_NewOffer:
 	db "Return here for<NEXT>your pickup!@"
 
 TC_Browse:
+	; Keep the Have/Want tiles loaded until we leave the search.
+	farcall TC_SelectWanted
+	jr z, .done
+.next
+	farcall TC_Searching
 	ld hl, wTC_Request
 	ld de, wTC_Body
 	ld bc, 11
@@ -390,7 +388,7 @@ TC_Browse:
 	ld a, TC_SEARCH_GTS
 	lb bc, 11, 15
 	call TC_Exchange
-	ret c
+	jr c, .done
 	ld hl, wTC_Body + 1
 	ld de, wTC_Target
 	ld bc, 8
@@ -402,19 +400,18 @@ TC_Browse:
 	ld a, [hli]
 	or [hl]
 	jr z, .none
-	call TC_ShowCard
-	ret z
+	farcall TC_ViewCard
+	jr z, .done
 	bit B_PAD_A, a
-	jr z, TC_Browse
+	jr z, .next
 	and a
-	ret
+.done
+	jmp TC_RestoreDesk
 .none
-	ld de, .Empty
-	call TC_Notice
+	farcall TC_NoOffers
+	call PO_NoticeWait
 	xor a
-	ret
-.Empty:
-	db "No offers found.<NEXT>Try again later.@"
+	jr .done
 
 TC_RestoreAfterAnimation:
 	; The send ends with the camera over the adapter. Blank the old

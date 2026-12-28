@@ -56,7 +56,7 @@ For **Online Wonder**, choose one party member. The server shuffles eligible dep
 For **Trade Corner GTS**, choose one of two options.
 
 - **GTS Deposit** — Pick your outgoing Pokémon first. It appears beside **Have**. Select the species you want in return, then choose **Either**, **Male** or **Female** when available. The server looks for reciprocal offers, including while you are offline.
-- **GTS Search** — Select the species you want to receive. Each listing shows what you **Get** and what you must **Give**. Press **Right** for the next offer, **A** to select it or **B** to go back. Pick a matching party member. If someone else takes the listing first, your Pokémon stays with you.
+- **GTS Search** — Select the species you want to receive. Each listing shows what you **Get** and what you must **Give**. Press **Right** for the next offer, **A** to select it or **B** to go back. Pick a matching party member. If the listing is already gone when the server checks your choice, your Pokémon stays in your party. If another Trainer takes the offer while your game saves, Teala holds your Pokémon for pickup.
 
 ![Have and Want in the GTS species picker](../screenshots/online-have-want.png) ![GTS listing](../screenshots/online-listing.png)
 
@@ -68,7 +68,9 @@ The layout follows the [Mobile Center’s Trade Corner](https://github.com/gb-mo
 
 Leave at least one conscious, non-Egg party member behind. Remove held items first, including mail. Eggs and the special Spiky-eared Pichu are ineligible. If two party members have the same species, OT ID, DVs and personality data, box one first so the server can tell which one left your party.
 
-Confirming a deposit **saves and removes** the outgoing Pokémon. Once the server confirms the save, the mobile trade animation shows your Pokémon leaving. You may then disconnect. Even an immediate GTS match waits for a return visit. A match requires another player and has no guaranteed completion time. The account page shows the deposit and whether a pickup is available.
+When you confirm, the game removes the outgoing Pokémon and **saves your party and a trade receipt together**. The server checks the receipt before matching the deposit. The mobile trade animation then shows your Pokémon leaving.
+
+If you accept an available GTS listing, the server matches both deposits as soon as it confirms your save. The original Trainer can be offline. When Teala says **“Return here for your pickup!”**, you can talk to her again right away. GTS and Online Wonder both use a separate visit for pickup. If you see **“Check back later!”**, your deposit is still waiting for a match. You can check its status on your account page.
 
 Return to Teala with an open party slot and choose **either online option**. She checks your deposit first. While waiting, press **A** and confirm to take it back. **B** leaves it in place. Once a trade has matched, it cannot be canceled. Press **A** to collect it in the game. The receiving half of the animation reveals your new Pokémon before any trade evolution. Taking back your own deposit skips the animation. The website never edits your party.
 

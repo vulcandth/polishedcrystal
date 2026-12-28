@@ -1,5 +1,6 @@
 ; Trade Corner. The first three palettes are the frame, the electric
-; background and light text on black. The last two hold the menu minis.
+; background and light text on black. The two pairs of mini palettes
+; let the current search stay visible while each result loads.
 if !DEF(MONOCHROME)
 	RGB 31,31,31,  12,26,31,   5,20,24,   0, 0, 0
 	RGB 31,31,31,  12,26,31,  10,25,30,   0, 0, 0
@@ -12,7 +13,7 @@ else
 	RGB_MONOCHROME_LIGHT
 	RGB_MONOCHROME_WHITE
 endc
-rept 2
+rept 4
 if !DEF(MONOCHROME)
 	RGB 31,31,31,  21,21,21,  10,10,10,   0, 0, 0
 else

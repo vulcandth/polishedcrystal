@@ -31,8 +31,9 @@ PO_InitLobby:
 	ld de, wBGPals1
 	ld bc, 8 palettes
 	call FarCopyColorWRAM
-	farcall ApplyPals
-	jmp SetDefaultBGPAndOBP
+	; PO_Present will switch palettes and tilemaps together. The old
+	; map may still be visible while the desk reuses its tile slots.
+	farjp ApplyPals
 
 PO_Present:
 	ld b, MAPS_COPY_SET_PALS

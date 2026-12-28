@@ -438,8 +438,10 @@ TC_ConfirmWithdraw:
 	farcall TC_ReviewWithdrawal
 TC_RestoreDesk:
 	push af
+	push bc ; preserve the server signal on a failed search
 	call ClearBGPalettes
 	call PO_InitLobby
+	pop bc
 	pop af
 	ret
 

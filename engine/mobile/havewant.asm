@@ -8,8 +8,14 @@ DEF TC_LIST_Y EQU 8
 DEF TC_HAVE_TILE EQU $40
 DEF TC_WANT_TILE EQU TC_HAVE_TILE + 4
 DEF TC_BADGE_TILE EQU TC_WANT_TILE + 4
+; Keep the two search icons intact while a result loads its own pair.
+DEF TC_QUESTION_TILE EQU TC_BADGE_TILE + 4
+DEF TC_FILTER_TILE EQU TC_QUESTION_TILE + 4
 DEF TC_HAVE_PAL EQU 3
 DEF TC_WANT_PAL EQU 4
+DEF TC_QUESTION_PAL EQU 5
+DEF TC_FILTER_PAL EQU 6
+DEF TC_NUM_BG_PALS EQU TC_FILTER_PAL + 1
 
 TC_LoadHaveWant:
 	call ClearBGPalettes
@@ -26,12 +32,14 @@ TC_LoadHaveWant:
 	call Get2bpp
 	ld hl, TC_HaveWantPals
 	ld de, wBGPals1
-	ld bc, 5 palettes
+	ld bc, TC_NUM_BG_PALS palettes
 	call FarCopyColorWRAM
-	ld hl, TC_HaveWantPals + 5 palettes
+	ld hl, TC_HaveWantPals + TC_NUM_BG_PALS palettes
 	ld de, wOBPals1
 	ld bc, 3 palettes
 	call FarCopyColorWRAM
+	; fallthrough
+TC_ResetFrame:
 	farcall PO_ResetInput
 	jmp TC_TradeFrame
 
@@ -48,12 +56,9 @@ TC_SelectWanted::
 	jr .draw
 .search
 	; Browsing doesn't commit a party slot until the offer is selected.
-	hlcoord 1, 2
-	ld de, .Search
-	rst PlaceString
-	ld de, vTiles2 tile TC_HAVE_TILE
+	ld de, vTiles2 tile TC_QUESTION_TILE
 	call TC_Question
-	call TC_HaveMini
+	call TC_SearchTitle
 .draw
 	call TC_DrawList
 .wait
@@ -102,6 +107,15 @@ TC_SelectWanted::
 .cancel
 	xor a
 	ret
+
+TC_SearchTitle:
+	hlcoord 1, 2
+	ld de, .Search
+	rst PlaceString
+	hlcoord 1, 13
+	ld a, TC_QUESTION_TILE
+	ld d, TC_QUESTION_PAL
+	jmp TC_PlaceMini
 .Search:
 	db "GTS Search@"
 
@@ -225,10 +239,16 @@ TC_HaveMini:
 	ld d, TC_HAVE_PAL
 	jr TC_PlaceMini
 
+TC_FilterMini:
+	ld a, TC_FILTER_TILE
+	ld d, TC_FILTER_PAL
+	jr TC_PlaceWant
+
 TC_WantMini:
-	hlcoord 4, 6
 	ld a, TC_WANT_TILE
 	ld d, TC_WANT_PAL
+TC_PlaceWant:
+	hlcoord 4, 6
 TC_PlaceMini:
 	push hl
 	push de
@@ -294,10 +314,10 @@ TC_DrawList:
 	call TC_PrintSpecies
 	pop bc
 	xor a
-	ld de, vTiles2 tile TC_WANT_TILE
-	ld hl, wBGPals1 palette TC_WANT_PAL + 2
+	ld de, vTiles2 tile TC_FILTER_TILE
+	ld hl, wBGPals1 palette TC_FILTER_PAL + 2
 	call TC_Mini
-	call TC_WantMini
+	call TC_FilterMini
 	pop hl
 	call TC_Scrollbar
 	; Keep the cursor on the third line except at either end of the list.
@@ -491,6 +511,33 @@ TC_Sex:
 	ld [hl], '♂'
 	ret
 
+TC_Searching::
+	; Hide the previous offer's minis before replacing them in VRAM.
+	call ClearSprites
+	call TC_TradeFrame
+	call TC_SearchTitle
+	call TC_FilterMini
+	ld de, wTC_Wanted
+	call TC_PrintRequest
+	ld de, .Searching
+	jr TC_SearchMessage
+.Searching:
+	db "Searching…@"
+
+TC_NoOffers::
+	ld de, .Empty
+	jr TC_SearchMessage
+.Empty:
+	db "No offers.@"
+
+TC_SearchMessage:
+	push de
+	call TC_ClearDetails
+	pop de
+	hlcoord 7, 11
+	rst PlaceString
+	jmp TC_Present
+
 TC_DrawRequest:
 ; de points to a species followed by a gender preference.
 	ld a, [de]
@@ -500,15 +547,7 @@ TC_DrawRequest:
 	dec de
 	or b
 	jr z, .surprise
-	call TC_SpeciesForm
-	push bc
-	inc de
-	ld a, [de]
-	hlcoord 6, 4
-	call TC_Sex
-	hlcoord 8, 4
-	call TC_PrintSpecies
-	pop bc
+	call TC_PrintRequest
 	xor a
 	ld de, vTiles2 tile TC_WANT_TILE
 	ld hl, wBGPals1 palette TC_WANT_PAL + 2
@@ -524,14 +563,29 @@ TC_DrawRequest:
 .Surprise:
 	db "Surprise!@"
 
+TC_PrintRequest:
+	call TC_SpeciesForm
+	push bc
+	inc de
+	ld a, [de]
+	hlcoord 6, 4
+	call TC_Sex
+	hlcoord 8, 4
+	call TC_PrintSpecies
+	pop bc
+	ret
+
 TC_DrawCard:
 	; A listing describes the other player's offer. Put it in terms
 	; of what the local player will get and give.
-	call TC_LoadHaveWant
 	ld a, [wTC_Status]
 	and a
+	jr z, .listing
+	call TC_LoadHaveWant
 	ld de, .Sent
-	jr nz, .status
+	jr .status
+.listing
+	call TC_ResetFrame
 	hlcoord 1, 4
 	ld de, .Give
 	rst PlaceString
@@ -696,5 +750,5 @@ INCBIN "gfx/mobile/havewant_select.2bpp"
 
 TC_HaveWantPals:
 INCLUDE "gfx/mobile/havewant.pal"
-	assert @ - TC_HaveWantPals == 8 palettes
+	assert @ - TC_HaveWantPals == (TC_NUM_BG_PALS + 3) palettes
 POPS
