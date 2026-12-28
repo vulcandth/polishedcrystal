@@ -6,7 +6,7 @@ Visit the right-hand desk on the second floor of a Pokémon Center. The attendan
 
 **Play as a guest** for live battles, trades, rooms and Link Codes.
 
-For trades you can collect later, talk to **Teala on the first floor of Goldenrod’s PokéCom Center**. Choose **Online Wonder** for a surprise or **Trade Corner GTS** for GTS Deposit and GTS Search. These two options need a [Trade Corner account](../docs/trade-corner.md). **Wonder Trade** remains the original offline service.
+Talk to **Teala on the first floor of Goldenrod’s PokéCom Center**. Choose **Online Wonder** for a surprise or **Trade Corner GTS** to post or accept a listing. Both services need a [Trade Corner account](../docs/trade-corner.md). **GTS Search** trades immediately. **GTS Deposit** and Online Wonder use a later visit for collection. **Wonder Trade** remains the original offline service.
 
 ![Teala’s menu](../screenshots/online-connected.png) ![Have and Want](../screenshots/online-have-want.png) ![GTS offer](../screenshots/online-listing.png) ![Pickup notification](../screenshots/online-ready.png)
 
@@ -123,5 +123,7 @@ For a two-player check in VibeEmu, use disposable saves and try these steps.
 - With Trade Corner enabled, pair two different saves at Teala’s desk. Choose Online Wonder on each, make a deposit, disconnect and restart the server with the same database. Check both accounts, collect each delivery and reload the saves.
 - In GTS Deposit, check that the selected Pokémon appears under Have. Scroll the alphabetical list past Zubat, check an extended species such as Annihilape and back out of the gender prompt. Make a matching deposit.
 - In **GTS Search**, choose Abra and confirm a gender. Watch the whole transition to **Searching…** and the result. Try a species with no offers, a genderless species, and **Right** between two offers. The search frame and icons should stay visible while waiting, with no lobby tiles or white flash. Check **B** to leave and **A** to choose a party member.
-- Check both services for a single outgoing animation after the save and a single incoming animation at pickup. Verify the species and original Trainer before any trade evolution. An immediate GTS match still waits for pickup. Canceling or reclaiming an unmatched deposit plays neither half.
+- Post a GTS listing and take the owner offline. On the other save, accept that exact listing through **GTS Search**. Confirm **Save and trade?** and verify one continuous exchange and a saved delivery without reconnecting. Check that only the owner still has a pickup. When the owner returns, only the incoming half should play.
+- Reset the responding game during the animation and return with the latest save. Check that the same delivery can be collected once. Disconnect during the final save acknowledgment and verify that reconnecting never duplicates the Pokémon.
+- Check GTS Deposit and Online Wonder for one outgoing animation after saving and one incoming animation at pickup. Verify the original Trainer and species before trade evolution. Canceling or reclaiming an unmatched deposit plays neither half.
 - Test withdrawing an unmatched offer through the other online option, then try revoking a pairing. Confirm that guest play still works upstairs without a linked save and that a server without a database returns you to Teala.

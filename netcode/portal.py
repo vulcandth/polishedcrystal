@@ -68,6 +68,15 @@ def _dashboard(database: Database, number: int) -> dict:
         offer = db.execute("SELECT * FROM offers WHERE account=?", (number,)).fetchone()
     state = offer["state"] if offer else "idle"
     title, hint = STATES[state]
+    # A GTS Search collects on this connection. A saved receipt can
+    # briefly appear here during the animation, or after a disconnect.
+    if offer and offer["target"] is not None:
+        if state == "matched":
+            title = "Offer accepted"
+            hint = "Finish the trade in your game. If interrupted, return to Teala with your latest save."
+        elif state == "returned":
+            title = "Offer changed"
+            hint = "Your Pokémon is being returned. If interrupted, return to Teala with your latest save."
     # A status change triggers a refresh. Keep handles, receipts, raw party
     # bytes and the identity of the other trainer out of the browser.
     version = hashlib.sha256()

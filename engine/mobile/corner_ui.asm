@@ -390,11 +390,19 @@ TC_PickParty:
 	jr nz, .ineligible
 	and SPECIESFORM_MASK
 	cp PICHU_SPIKY_EARED_FORM
-	jr nz, .health
+	jr nz, .eligible
 	ld a, MON_SPECIES
 	call GetPartyParamLocationAndValue
 	cp LOW(PICHU)
 	jr z, .ineligible
+.eligible
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr nz, .health
+	call TC_MatchesRequest
+	jr z, .health
+	ld de, .Mismatch
+	jr .notice
 .health
 	; Apply the same last-healthy-Pokémon rule as the Day Care.
 	farcall CheckCurPartyMonFainted
@@ -415,10 +423,45 @@ TC_PickParty:
 	db "That #mon can't<NEXT>be deposited.@"
 .HeldItem:
 	db "Remove its held<NEXT>item first.@"
+.Mismatch:
+	db "Wrong species or<NEXT>gender for offer.@"
 .Title:
 	db "Choose #mon@"
 .Help:
 	db "No Eggs or items.<NEXT>A:Choose    B:Back@"
+
+TC_MatchesRequest:
+	; Reject a bad choice before asking to trade. The server still
+	; checks the exact listing when it stages this party member.
+	ld a, MON_SPECIES
+	call GetPartyParamLocationAndValue
+	ld [wCurPartySpecies], a
+	ld hl, wTC_Ask + 1
+	cp [hl]
+	ret nz
+	ld a, MON_FORM
+	call GetPartyParamLocationAndValue
+	and EXTSPECIES_MASK
+	swap a
+	rrca
+	ld hl, wTC_Ask
+	cp [hl]
+	ret nz
+	ld a, [wTC_Filter]
+	and a
+	ret z ; Either
+	xor a
+	ld [wMonType], a ; party
+	farcall GetGender
+	ld a, 3 ; genderless
+	jr c, .compare
+	ld a, 1 ; male
+	jr nz, .compare
+	inc a ; female
+.compare
+	ld hl, wTC_Filter
+	cp [hl]
+	ret
 
 ; The Have/Want screens temporarily borrow the mobile lobby's tile slots.
 ; Preserve the input result and restore the normal desk before any notices.

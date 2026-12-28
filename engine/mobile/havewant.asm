@@ -692,7 +692,12 @@ TC_ViewCard::
 TC_ReviewOffer::
 	call TC_LoadHaveWant
 	call TC_DrawHave
+	ld a, [wTC_Action]
+	cp TC_SEARCH
 	ld de, wTC_Wanted
+	jr nz, .request
+	ld de, wTC_Species ; the listing's actual gender, even for Either
+.request
 	call TC_DrawRequest
 	call TC_ClearDetails
 	ld a, [wTC_Slot]
@@ -703,10 +708,16 @@ TC_ReviewOffer::
 	ld e, l
 	hlcoord 8, 7
 	rst PlaceString
-	ld de, .Ask
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	ld de, .Deposit
+	jr nz, TC_Ask
+	ld de, .Trade
 	jr TC_Ask
-.Ask:
+.Deposit:
 	db "Save and<NEXT>deposit?@"
+.Trade:
+	db "Save and<NEXT>trade?@"
 
 TC_ReviewWithdrawal::
 	call TC_DrawCard

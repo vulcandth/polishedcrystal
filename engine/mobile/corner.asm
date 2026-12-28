@@ -9,6 +9,7 @@ DEF TC_RETURNED EQU 3
 DEF TC_WONDER EQU 0
 DEF TC_GTS EQU 1
 DEF TC_SEARCH EQU 2
+DEF TC_RESUME EQU 3
 DEF TC_MON_SIZE EQU PARTYMON_STRUCT_LENGTH + MON_NAME_LENGTH + NAME_LENGTH
 assert TC_MON_SIZE == 70
 assert wTempMonOT + NAME_LENGTH - wTempMon == TC_MON_SIZE
@@ -314,7 +315,12 @@ TC_NewOffer:
 .confirm
 	call TC_ConfirmOffer
 	jr z, TC_NewOffer ; reconsider without reconnecting
+	ld a, [wTC_Action]
+	cp TC_SEARCH
 	ld de, .PleaseWait
+	jr nz, .stage
+	ld de, .Trading
+.stage
 	call TC_Wait
 	; Stage one full party record. Nothing can match it before the
 	; cartridge saves its removal and synchronizes the new receipt.
@@ -351,7 +357,20 @@ TC_NewOffer:
 	ld a, TC_DEPOSITED
 	call TC_SaveAndSync
 	ret c
-	; Only show the send after both the local save and server sync.
+	; Accepting a specific listing gives us a delivery in this visit.
+	; The saved ticket is still valid if the connection drops.
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr nz, .posted
+	ld a, [wTC_Status]
+	cp TC_MATCHED
+	jr z, .collect
+	cp TC_RETURNED ; another Trainer took the offer during the save
+	jmp nz, PO_BadInfo
+.collect
+	xor a
+	jmp TC_Collect
+.posted
 	call MobileTradeSendAnimation
 	call TC_RestoreAfterAnimation
 	ld a, [wTC_Status]
@@ -370,6 +389,8 @@ TC_NewOffer:
 	ret
 .PleaseWait:
 	db "Making a deposit.<NEXT>Please wait…@"
+.Trading:
+	db "Making a trade.<NEXT>Please wait…@"
 .Sent:
 	db "Deposit saved.<NEXT>Check back later!@"
 .Ready:
@@ -461,12 +482,15 @@ TC_SaveAndSync:
 TC_Pickup:
 	cp TC_RETURNED + 1
 	jmp nc, PO_BadInfo
+	; Even a recovered GTS Search has only the receiving half left.
+	ld a, TC_RESUME
+	ld [wTC_Action], a
 .card
 	call TC_ShowCard
 	ret z
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH
-	jmp nc, .full
+	jmp nc, TC_PartyFull
 	ld a, [wTC_Status]
 	assert TC_WAITING == 1
 	dec a
@@ -482,6 +506,12 @@ TC_Pickup:
 	ld de, .Receiving
 	call TC_Wait
 	pop af
+	jr TC_Collect
+.Receiving:
+	db "Picking up your<NEXT>#mon…@"
+
+TC_Collect:
+	; a = 1 to withdraw a waiting deposit, 0 to take the delivery.
 	ld [wTC_Body + 8], a
 	ld hl, wTC_Ticket
 	ld de, wTC_Body
@@ -508,7 +538,7 @@ TC_Pickup:
 	ld a, [wPartyCount]
 	ld [wCurPartyMon], a
 	farcall AddTempMonToParty
-	jr c, .full
+	jmp c, TC_PartyFull
 	ld a, [wTC_Status]
 	cp TC_RETURNED
 	jr nz, .trade
@@ -517,13 +547,26 @@ TC_Pickup:
 	call GetPartyParamLocationAndValue
 	ld a, [wTempMonHappiness]
 	ld [hl], a
-	jr .save
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr nz, .save
+	call TC_SaveDelivery
+	ret c
+	ld de, .Missed
+	jmp TC_Notice
 .trade
 	; Reveal the actual delivery before trade evolution. Until the save
 	; below, a reset will fetch this same delivery with the old ticket.
 	ld de, wOTTrademon
 	call TC_BufferTrademon
+	ld a, [wTC_Action]
+	cp TC_SEARCH
+	jr nz, .receive
+	call MobileTradeExchangeAnimation
+	jr .evolve
+.receive
 	call MobileTradeReceiveAnimation
+.evolve
 	ld a, [wPartyCount]
 	dec a
 	ld [wCurPartyMon], a
@@ -541,17 +584,21 @@ TC_Pickup:
 	ld de, .Saving
 	call TC_Wait
 .save
-	ld a, TC_RECEIVED
-	call TC_SaveAndSync
+	call TC_SaveDelivery
 	ret c
 	jmp TC_Received
-.full
-	ld de, .Full
-	jmp TC_Notice
-.Receiving:
-	db "Picking up your<NEXT>#mon…@"
+.Missed:
+	db "Offer changed.<NEXT>#mon returned.@"
 .Saving:
 	db "Saving your trade.<NEXT>Please wait…@"
+
+TC_SaveDelivery:
+	ld a, TC_RECEIVED
+	jmp TC_SaveAndSync
+
+TC_PartyFull:
+	ld de, .Full
+	jr TC_Notice
 .Full:
 	db "Make room in<NEXT>your party.@"
 

@@ -6,12 +6,26 @@ import pytest
 from argon2 import PasswordHasher
 
 from netcode import accounts, activity, portal
+from netcode.constants import Error
 from netcode.database import Database
-from netcode.exchange import DEPOSIT, DEPOSITED, EMPTY
+from netcode.exchange import (
+    COLLECT,
+    DEPOSIT,
+    DEPOSITED,
+    EMPTY,
+    LISTING,
+    MATCHED,
+    RECEIVED,
+    RETURNED,
+    SEARCH,
+    WAITING,
+    Exchange,
+)
+from netcode.pokemon import ANY
 from netcode.secure import Action
 from netcode.species import NAMES
 from netcode.tests.server_helpers import _connect_client
-from netcode.tests.test_exchange import party_record, remove, trainer
+from netcode.tests.test_exchange import Player, party_record, remove, trainer
 from netcode.tests.test_pairing import Game, direct
 
 PASSPHRASE = "some test-only words for this account"
@@ -45,6 +59,58 @@ def issue(client):
     assert result.status_code == 200 and len(groups) == 4
     assert b"Online Wonder" in result.data and b"Trade Corner GTS" in result.data
     return bytes.fromhex(b"".join(groups).decode())
+
+
+@pytest.mark.parametrize("outcome", [MATCHED, RETURNED], ids=["accepted", "taken-during-save"])
+def test_gts_search_completes_in_one_visit_while_owner_is_offline(site, tmp_path, outcome):
+    db, app = site
+    browser = app.test_client()
+    register(browser)
+    desk = Exchange(db)
+    owner = Player(desk, tmp_path, 2, 16)
+    assert owner.deposit(desk, 19) == WAITING
+    user = trainer(1, 19)
+    outgoing = party_record(user, 0)
+
+    with direct(db) as (settings, _), _connect_client(settings)[0] as sock:
+        game = Game(sock, issue(browser))
+        tag, device = game.login(user)
+        assert game.sync(user) == bytes(8)
+        listing = game.exchange(Action.SEARCH, SEARCH.pack(16, ANY, EMPTY))
+        target, _ = LISTING.unpack(listing)
+        assert target == owner.ticket
+        ticket = game.exchange(Action.DEPOSIT, DEPOSIT.pack(0, 16, ANY, target) + outgoing)
+        remove(user)
+        if outcome == RETURNED:
+            # A second responder finishes saving before the first one.
+            other = Player(desk, tmp_path, 3, 19)
+            assert other.deposit(desk, 16, ANY, target) == MATCHED
+            incoming, owner_delivery = outgoing, other.original
+            title = b"Offer changed"
+        else:
+            incoming, owner_delivery = owner.original, outgoing
+            title = b"Offer accepted"
+        assert game.sync(user, DEPOSITED, ticket)[0] == outcome
+
+        # Both steps run on the same authenticated connection.
+        delivery = game.exchange(Action.COLLECT, COLLECT.pack(ticket, 0))
+        assert delivery == bytes([outcome]) + incoming
+        page = browser.get("/").data
+        assert title in page and b"Ready for pickup" not in page
+        user.mons[48:96] = incoming[:48]
+        user.party_count = 2
+        assert game.sync(user, RECEIVED, ticket) == bytes(8)
+        assert b"No deposit" in browser.get("/").data
+
+    # A cold start can repeat the last acknowledgment without a second pickup.
+    with direct(Database(db.path)) as (settings, _), _connect_client(settings)[0] as sock:
+        game = Game(sock, device, 1)
+        game.login(user, tag)
+        assert game.sync(user, RECEIVED, ticket) == bytes(8)
+        game.exchange(Action.COLLECT, COLLECT.pack(ticket, 0), Error.STALE_TICKET)
+
+    assert desk.sync(*owner.args, DEPOSITED, owner.ticket)[0] == MATCHED
+    assert desk.collect(*owner.args, owner.ticket, 0) == bytes([MATCHED]) + owner_delivery
 
 
 def test_signup_signin_signout_and_disable(site):

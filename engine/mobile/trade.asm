@@ -171,10 +171,12 @@ Unknown_10327a:
 	db $00, $00, $03, $02
 	db $00, $00, $01, $03
 
-; A live trade runs straight through. Teala runs one half per visit.
+; A live trade and an accepted GTS listing run straight through.
+; Deposits and later pickups use just one half of that sequence.
 DEF MOBILE_ANIM_FULL EQU 0
 DEF MOBILE_ANIM_SEND EQU 1
 DEF MOBILE_ANIM_RECEIVE EQU 2
+DEF MOBILE_ANIM_EXCHANGE EQU 3
 
 ; The two ends of the same scrolling adapter background.
 DEF MOBILE_CONSOLE_X EQU $0c
@@ -195,6 +197,12 @@ MobileTradeAnimation:
 	ld de, wOTTrademonPersonality
 	call MobileLinkTradeAnim_LoadTradeMonData
 	ld a, MOBILE_ANIM_FULL
+	jr MobileTradeFullSequence
+
+MobileTradeExchangeAnimation:
+	; Teala has already buffered both Pokémon. Keep the desk audio.
+	ld a, MOBILE_ANIM_EXCHANGE
+MobileTradeFullSequence:
 	ld de, .script
 	jr RunMobileTradeAnimSequence
 
@@ -1114,6 +1122,9 @@ MobilePrintTradeMonForPartnerMonText:
 	ld a, $90
 	ldh [hWY], a
 	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_EXCHANGE
+	ld hl, .ExchangeText
+	jr z, .print
 	cp MOBILE_ANIM_SEND
 	ld hl, .DepositText
 	jr z, .print
@@ -1132,6 +1143,15 @@ MobilePrintTradeMonForPartnerMonText:
 	text_ram wPlayerTrademonSpeciesName
 	text ""
 	line "to Teala…"
+	done
+
+.ExchangeText:
+	text "Trading @"
+	text_ram wPlayerTrademonSpeciesName
+	text ""
+	line "for @"
+	text_ram wOTTrademonSpeciesName
+	text "!"
 	done
 
 .MobilePlayerWillTradeMonText:
