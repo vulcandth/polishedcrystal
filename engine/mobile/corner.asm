@@ -351,10 +351,17 @@ TC_NewOffer:
 	farcall LoadPokemonData
 	ld a, [wTC_Slot]
 	ld [wCurPartyMon], a
+	; The slot will be gone by the time the server accepts the receipt.
+	ld de, wPlayerTrademon
+	call TC_BufferTrademon
 	farcall RemoveMonFromParty
 	ld a, TC_DEPOSITED
 	call TC_SaveAndSync
 	ret c
+	; Only show the send after both the local save and server sync.
+	call MobileTradeSendAnimation
+	call TC_RestoreAfterAnimation
+	ld a, [wTC_Status]
 	ld de, .Sent
 	cp TC_WAITING
 	jr z, .notice
@@ -408,6 +415,45 @@ TC_Browse:
 	ret
 .Empty:
 	db "No offers found.<NEXT>Try again later.@"
+
+TC_RestoreAfterAnimation:
+	; The send ends with the camera over the adapter. Blank the old
+	; maps before the desk reuses the same tiles for its graphics.
+	call ClearBGPalettes
+	xor a
+	ldh [hSCX], a
+	ldh [hSCY], a
+	call ClearSpriteAnims
+	call ClearScreen
+	call ApplyAttrmapInVBlank
+	jmp PO_InitLobby
+
+TC_BufferTrademon:
+; Snapshot only the side we know. Both records come from a real party
+; slot, so the animation retains the actual form, shininess and OT.
+; de = wPlayerTrademon (departing) or wOTTrademon (arriving).
+	ld a, MON_SPECIES
+	call GetPartyParamLocationAndValue
+	ld [de], a
+	ld hl, wPlayerTrademonOTName - wPlayerTrademon
+	add hl, de
+	ld d, h
+	ld e, l
+	ld hl, wPartyMonOTs
+	ld a, [wCurPartyMon]
+	call SkipNames
+	ld bc, NAME_LENGTH
+	rst CopyBytes
+	assert MON_PERSONALITY - MON_DVS == wPlayerTrademonPersonality - wPlayerTrademonDVs
+	ld a, MON_DVS
+	call GetPartyParamLocationAndValue
+	ld bc, wPlayerTrademonID - wPlayerTrademonDVs
+	rst CopyBytes
+	ld a, MON_ID
+	call GetPartyParamLocationAndValue
+	ld bc, 2
+	rst CopyBytes
+	ret
 
 TC_SaveAndSync:
 	; Commit the party and receipt locally before acknowledging anything.
@@ -476,6 +522,14 @@ TC_Pickup:
 	ld [hl], a
 	jr .save
 .trade
+	; Reveal the actual delivery before trade evolution. Until the save
+	; below, a reset will fetch this same delivery with the old ticket.
+	ld de, wOTTrademon
+	call TC_BufferTrademon
+	call MobileTradeReceiveAnimation
+	ld a, [wPartyCount]
+	dec a
+	ld [wCurPartyMon], a
 	; Recompute derived stats using the receiving game's rules.
 	farcall UpdatePkmnStats
 	ld a, LINK_MOBILE_TRADE
@@ -486,7 +540,9 @@ TC_Pickup:
 	xor a
 	ld [wForceEvolution], a
 	ld [wLinkMode], a
-	call PO_InitLobby
+	call TC_RestoreAfterAnimation
+	ld de, .Saving
+	call TC_Wait
 .save
 	ld a, TC_RECEIVED
 	call TC_SaveAndSync
@@ -494,9 +550,11 @@ TC_Pickup:
 	jmp TC_Received
 .full
 	ld de, .Full
-	jr TC_Notice
+	jmp TC_Notice
 .Receiving:
 	db "Picking up your<NEXT>#mon…@"
+.Saving:
+	db "Saving your trade.<NEXT>Please wait…@"
 .Full:
 	db "Make room in<NEXT>your party.@"
 

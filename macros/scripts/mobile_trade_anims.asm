@@ -10,9 +10,9 @@ MACRO mobiletradeanim_end
 	db mobiletradeanim_end_command ; 01
 ENDM
 
-	const mobiletradeanim_02_command
-MACRO mobiletradeanim_02
-	db mobiletradeanim_02_command ; 02
+	const mobiletradeanim_showadapter_command
+MACRO mobiletradeanim_showadapter
+	db mobiletradeanim_showadapter_command ; 02
 ENDM
 
 	const mobiletradeanim_givetrademon1_command
@@ -20,9 +20,9 @@ MACRO mobiletradeanim_givetrademon1
 	db mobiletradeanim_givetrademon1_command ; 03
 ENDM
 
-	const mobiletradeanim_05_command
-MACRO mobiletradeanim_05
-	db mobiletradeanim_05_command ; 04
+	const mobiletradeanim_transfer_command
+MACRO mobiletradeanim_transfer
+	db mobiletradeanim_transfer_command ; 04
 ENDM
 
 	const mobiletradeanim_gettrademon1_command

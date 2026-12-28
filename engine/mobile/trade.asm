@@ -171,6 +171,17 @@ Unknown_10327a:
 	db $00, $00, $03, $02
 	db $00, $00, $01, $03
 
+; A live trade runs straight through. Teala runs one half per visit.
+DEF MOBILE_ANIM_FULL EQU 0
+DEF MOBILE_ANIM_SEND EQU 1
+DEF MOBILE_ANIM_RECEIVE EQU 2
+
+; The two ends of the same scrolling adapter background.
+DEF MOBILE_CONSOLE_X EQU $0c
+DEF MOBILE_CONSOLE_Y EQU $78
+DEF MOBILE_SIGNAL_X EQU $e0
+DEF MOBILE_SIGNAL_Y EQU $90
+
 MobileTradeAnimation:
 	ld hl, wPlayerTrademonSenderName
 	ld de, wOTTrademonSenderName
@@ -183,20 +194,47 @@ MobileTradeAnimation:
 	ld bc, wOTTrademonSpecies
 	ld de, wOTTrademonPersonality
 	call MobileLinkTradeAnim_LoadTradeMonData
+	ld a, MOBILE_ANIM_FULL
 	ld de, .script
 	jr RunMobileTradeAnimSequence
 
 .script
 	mobiletradeanim_showplayermontobesent
 	mobiletradeanim_fadetoblack
-	mobiletradeanim_02
+	mobiletradeanim_showadapter
 	mobiletradeanim_givetrademon1
-	mobiletradeanim_05
+	mobiletradeanim_transfer
+	mobiletradeanim_gettrademon1
+	mobiletradeanim_showotmonfromtrade
+	mobiletradeanim_end
+
+MobileTradeSendAnimation:
+	ld a, MOBILE_ANIM_SEND
+	ld de, .script
+	jr RunMobileTradeAnimSequence
+
+.script
+	mobiletradeanim_showplayermontobesent
+	mobiletradeanim_fadetoblack
+	mobiletradeanim_showadapter
+	mobiletradeanim_givetrademon1
+	mobiletradeanim_transfer
+	mobiletradeanim_end
+
+MobileTradeReceiveAnimation:
+	ld a, MOBILE_ANIM_RECEIVE
+	ld de, .script
+	jr RunMobileTradeAnimSequence
+
+.script
+	mobiletradeanim_showadapter
+	mobiletradeanim_transfer
 	mobiletradeanim_gettrademon1
 	mobiletradeanim_showotmonfromtrade
 	mobiletradeanim_end
 
 RunMobileTradeAnimSequence:
+	ld [wMobileTradeAnimMode], a
 	ld hl, wTradeAnimPointer
 	ld a, e
 	ld [hli], a
@@ -214,6 +252,10 @@ RunMobileTradeAnimSequence:
 	push af
 	set NO_TEXT_SCROLL, [hl]
 	call .TradeAnimLayout
+	; Teala keeps the desk's audio and plays the original trade effects.
+	ld a, [wMobileTradeAnimMode]
+	and a
+	jr nz, .anim_loop
 	ld e, MUSIC_EVOLUTION
 	call PlayMusic2
 .anim_loop
@@ -258,27 +300,41 @@ RunMobileTradeAnimSequence:
 	ldh [hWX], a
 	ld a, $90
 	ldh [hWY], a
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_SEND
+	jr z, .no_delivery
 	farcall GetTrademonFrontpic
+.no_delivery
 	call EnableLCD
 	call MobileLoadTradeBallAndCableGFX
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_RECEIVE
+	jr z, .receive
 	ld a, [wPlayerTrademonSpecies]
 	ld hl, wPlayerTrademonForm
 	ld de, vTiles0
-	call MobileTradeAnim_GetFrontpic
-	ld a, [wOTTrademonSpecies]
-	ld hl, wOTTrademonForm
-	ld de, vTiles0 tile $31
 	call MobileTradeAnim_GetFrontpic
 	ld a, [wPlayerTrademonForm]
 	ld b, a
 	ld a, [wPlayerTrademonSpecies] ; not loading into c since we're loading into wNamedObjectIndex anyway
 	ld de, wPlayerTrademonSpeciesName
 	call MobileTradeAnim_GetNickname
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_SEND
+	jmp z, MobileTradeAnim_NormalPals
+.receive
+	ld a, [wOTTrademonSpecies]
+	ld hl, wOTTrademonForm
+	ld de, vTiles0 tile $31
+	call MobileTradeAnim_GetFrontpic
 	ld a, [wOTTrademonForm]
 	ld b, a
 	ld a, [wOTTrademonSpecies]
 	ld de, wOTTrademonSpeciesName
 	call MobileTradeAnim_GetNickname
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_RECEIVE
+	ret z ; the adapter supplies its own palettes
 	jmp MobileTradeAnim_NormalPals
 
 DoMobileTradeAnimation:
@@ -304,9 +360,9 @@ DoMobileTradeAnimation:
 .Jumptable:
 	dw MobileTradeAnim_AdvanceScriptPointer  ; 00
 	dw MobileTradeAnim_End                   ; 01
-	dw MobileTradeAnim_02                    ; 02
+	dw MobileTradeAnim_ShowAdapter           ; 02
 	dw MobileTradeAnim_GiveTrademon1         ; 03
-	dw MobileTradeAnim_05                    ; 04
+	dw MobileTradeAnim_Transfer              ; 04
 	dw MobileTradeAnim_GetTradeMon1          ; 05
 	dw MobileTradeAnim_ShowOTMonFromTrade    ; 06
 	dw MobileTradeAnim_ShowPlayerMonToBeSent ; 07
@@ -416,8 +472,12 @@ MobileLoadTradeBallAndCableGFX:
 	ret
 
 MobileTradeAnim_ShowPlayerMonToBeSent:
+	ld a, [wMobileTradeAnimMode]
+	and a
+	jr nz, .show
 	ld de, MUSIC_EVOLUTION
 	call PlayMusic2
+.show
 	ld a, $88
 	ldh [hSCX], a
 	xor a
@@ -505,7 +565,7 @@ MobileTradeAnim_FadeToBlack:
 	call DmgToCgbObjPal0
 	jmp MobileTradeAnim_AdvanceScriptPointer
 
-MobileTradeAnim_02:
+MobileTradeAnim_ShowAdapter:
 	farcall DeinitializeAllSprites
 	call ClearBGPalettes
 	call ClearSprites
@@ -517,31 +577,51 @@ MobileTradeAnim_02:
 	call LoadMobileTradeAttrmap
 	call LoadMobileTradeTilemap
 	call LoadMobileTradeGFX
-	call EnableLCD
-	ld a, $c
+	; Adapter sprites use tile zero, including on a cold pickup.
+	xor a
+	ld hl, wSpriteAnimDict
+	ld [hli], a
+	ld [hl], a
+	lb bc, MOBILE_CONSOLE_X, MOBILE_CONSOLE_Y
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_RECEIVE
+	jr nz, .scroll
+	lb bc, MOBILE_SIGNAL_X, MOBILE_SIGNAL_Y
+.scroll
+	; Set the hardware registers now as well as the VBlank shadows.
+	; Otherwise the first frame after EnableLCD is at the old position.
+	ld a, b
 	ldh [hSCX], a
-	ld a, $78
+	ldh [rSCX], a
+	ld a, c
 	ldh [hSCY], a
+	ldh [rSCY], a
 	ld a, $7
 	ldh [hWX], a
 	ld a, $90
 	ldh [hWY], a
+	call EnableLCD
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_RECEIVE
+	jr nz, .palettes
+	xor a
+	call MobileLoadCableGFX
+.palettes
 	ld hl, MobileTradeBGPalettes
 	ld de, wBGPals1
 	ld bc, 8 palettes
 	call FarCopyColorWRAM
 	call LoadMobileAdapterPalette
-	call LoadMobileOBPalettes
+	call PrepareMobileTradePalettes
+	; On pickup hide the console before the first visible frame, just
+	; as the send does when the signal travels away from the phone.
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_RECEIVE
+	call z, MobileTradeAnim_HideConsole
+	call DelayFrame
 	jmp MobileTradeAnim_AdvanceScriptPointer
 
 MobileTradeAnim_GiveTrademon1:
-	; todo: remove the wSpriteAnimDict stuff
-	; if it's no longer needed. (after removing extra copied code from trade animations)
-	xor a
-	ld hl, wSpriteAnimDict
-	ld [hli], a
-	ld [hl], a
-
 	ld de, SFX_GIVE_TRADEMON
 	call PlaySFX
 	ld c, 40
@@ -550,7 +630,7 @@ MobileTradeAnim_GiveTrademon1:
 	call LoadMobileOBPalettes
 .loop
 	ldh a, [hSCX]
-	cp $e0
+	cp MOBILE_SIGNAL_X
 	jr z, .loop2
 	dec a
 	dec a
@@ -609,7 +689,7 @@ MobileTradeAnim_GiveTrademon2:
 	ld hl, wBGPals2 + 1 palettes
 	call Function1082f0
 	call LoadMobileOBPalettes
-	call Function108b5a
+	call MobileTradeAnim_HideConsole
 	depixel 9, 10, 2, 0
 	ld a, SPRITE_ANIM_INDEX_MOBILE_TRADE_PING
 	call InitSpriteAnimStruct
@@ -618,13 +698,13 @@ MobileTradeAnim_GiveTrademon2:
 	ld c, 10
 	call WaitMobileTradeSpriteAnims
 	xor a
-	ld [wcf64], a
+	ld [wMobileTradePulseMoving], a
 	depixel 9, 10, 2, 0
 	ld a, SPRITE_ANIM_INDEX_MOBILE_TRADE_SENT_PULSE
 	call InitSpriteAnimStruct
 .loop
 	ldh a, [hSCY]
-	cp $90
+	cp MOBILE_SIGNAL_Y
 	jr z, .done
 	sub $8
 	ldh [hSCY], a
@@ -635,21 +715,29 @@ MobileTradeAnim_GiveTrademon2:
 .done
 	jmp MobileTradeAnim_AdvanceScriptPointer
 
-MobileTradeAnim_05:
+MobileTradeAnim_Transfer:
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_RECEIVE
+	jr z, .receive
 	ld c, 40
 	call WaitMobileTradeSpriteAnims
 	ld a, $1
-	ld [wcf64], a
+	ld [wMobileTradePulseMoving], a
 	ld de, SFX_SHARPEN
 	call PlaySFX
 	ld c, 60
 	call WaitMobileTradeSpriteAnims
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_SEND
+	jmp z, MobileTradeAnim_AdvanceScriptPointer
+.receive
 	depixel 30, 10, 2, 0
 	ld a, SPRITE_ANIM_INDEX_MOBILE_TRADE_OT_PULSE
 	call InitSpriteAnimStruct
 	ld de, SFX_THROW_BALL
 	call PlaySFX
 	jmp MobileTradeAnim_AdvanceScriptPointer
+
 MobileTradeAnim_GetTradeMon1:
 	ld c, 40
 	call WaitMobileTradeSpriteAnims
@@ -684,7 +772,7 @@ MobileTradeAnim_GetTrademon2:
 	call LoadMobileOBPalettes
 .loop
 	ldh a, [hSCY]
-	cp $78
+	cp MOBILE_CONSOLE_Y
 	jr z, .loop2
 	inc a
 	inc a
@@ -723,7 +811,7 @@ MobileTradeAnim_GetTrademon2:
 
 .loop2
 	ldh a, [hSCX]
-	cp $c
+	cp MOBILE_CONSOLE_X
 	jr z, .done
 	inc a
 	inc a
@@ -767,9 +855,9 @@ MobileTradeAnim_ShowOTMonFromTrade:
 	depixel 10, 11, 4, 0
 	ld a, SPRITE_ANIM_INDEX_MOBILE_TRADE_OT_BALL
 	call InitSpriteAnimStruct
-	call Function108b45
-	ld a, $1
-	call Function108b98
+	; The reveal uses the plain backdrop and the mobile ball sprites.
+	ld a, CGB_PLAIN
+	call GetCGBLayout
 	call LoadMobileOBPalettes
 	ld c, 68
 	call WaitMobileTradeSpriteAnims
@@ -813,7 +901,7 @@ MobileTradeAnim_DeleteSprites:
 	jmp ClearSprites
 
 MobileTradeAnim_AnimateSentPulse:
-	ld a, [wcf64]
+	ld a, [wMobileTradePulseMoving]
 	and a
 	ret z
 	ld hl, SPRITEANIMSTRUCT_YCOORD
@@ -848,14 +936,17 @@ WaitMobileTradeSpriteAnims:
 	jr nz, .loop
 	ret
 
-Function108b5a:
+MobileTradeAnim_HideConsole:
 	ldh a, [rSVBK]
 	push af
-	ld a, $5
+	ld a, BANK(wBGPals1)
 	ldh [rSVBK], a
-	ld de, palred 18 + palgreen 31 + palblue 15
-	ld hl, wBGPals2 + 4 palettes
-	ld c, $10
+	ld hl, wBGPals1 ; backdrop color from mobile_trade_bg.pal
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
+	ld hl, wBGPals2 palette 4
+	ld c, 4 * PAL_COLORS
 .loop
 	ld a, e
 	ld [hli], a
@@ -914,48 +1005,6 @@ Function108b78:
 	ldh [hCGBPalUpdate], a
 	ret
 
-Palette_108b98:
-; removed
-; todo: fix this!!
-
-Function108b98:
-	ld d, a
-	ldh a, [rSVBK]
-	push af
-	ld a, $5
-	ldh [rSVBK], a
-	ld a, [wcf65]
-	and $1
-	xor d
-	jr z, .asm_108bad
-	ld hl, Palette_108b98 + 1 palettes
-	jr .asm_108bb0
-
-.asm_108bad
-	ld hl, Palette_108b98
-.asm_108bb0
-	ld de, wBGPals1 + 7 palettes
-	ld bc, 8 palettes
-	rst CopyBytes
-	pop af
-	ldh [rSVBK], a
-	ret
-
-Function108b45:
-	ldh a, [rSVBK]
-	push af
-	ld a, $5
-	ldh [rSVBK], a
-	ld de, PALRGB_WHITE
-	ld hl, wBGPals1
-	ld a, e
-	ld [hli], a
-	ld d, a
-	ld [hli], a
-	pop af
-	ldh [rSVBK], a
-	ret
-
 MobileTradeAnim_ClearBGMap:
 	ld a, $1
 	ldh [rVBK], a
@@ -993,41 +1042,33 @@ LoadMobileTradeTilemap:
 	jmp Decompress
 
 LoadMobileOBPalettes:
+	call PrepareMobileTradePalettes
+	jmp DelayFrame
+
+PrepareMobileTradePalettes:
 	ldh a, [rSVBK]
 	push af
-	ld a, $5
+	ld a, BANK(wOBPals1)
 	ldh [rSVBK], a
-	ld a, [wcf65]
-	and $1
-	jr z, .copy_MobileTradeOB1Palettes
+	ld a, [wMobileTradePalette]
+	ld hl, MobileTradeOB1Palettes
+	and 1
+	jr z, .copy
 	ld hl, MobileTradeOB2Palettes
+.copy
 	ld de, wOBPals1
 	ld bc, 8 palettes
 	rst CopyBytes
-	ld hl, MobileTradeOB2Palettes
+	ld hl, wOBPals1
 	ld de, wOBPals2
 	ld bc, 8 palettes
 	rst CopyBytes
-	jr .done_copy
-
-.copy_MobileTradeOB1Palettes
-	ld hl, MobileTradeOB1Palettes
-	ld de, wOBPals1
-	ld bc, 8 palettes
-	rst CopyBytes
-	ld hl, MobileTradeOB1Palettes
-	ld de, wOBPals2
-	ld bc, 8 palettes
-	rst CopyBytes
-
-.done_copy
 	pop af
 	ldh [rSVBK], a
 	ld a, %11100100 ; 3,2,1,0
 	call DmgToCgbObjPal0
 	ld a, %11100100 ; 3,2,1,0
-	call DmgToCgbBGPals
-	jmp DelayFrame
+	jmp DmgToCgbBGPals
 
 LoadMobileAdapterPalette:
 	ld a, [wMobileAdapaterDevice]
@@ -1072,14 +1113,26 @@ MobilePrintTakeGoodCareOfMonText:
 MobilePrintTradeMonForPartnerMonText:
 	ld a, $90
 	ldh [hWY], a
+	ld a, [wMobileTradeAnimMode]
+	cp MOBILE_ANIM_SEND
+	ld hl, .DepositText
+	jr z, .print
 	ld hl, .MobilePlayerWillTradeMonText
 	call PrintText
 	ld c, 80
 	call DelayFrames
 	ld hl, .MobileForPartnersMonText
+.print
 	call PrintText
 	ld c, 80
 	jmp DelayFrames
+
+.DepositText:
+	text "Sending @"
+	text_ram wPlayerTrademonSpeciesName
+	text ""
+	line "to Teala…"
+	done
 
 .MobilePlayerWillTradeMonText:
 	text_far _MobilePlayerWillTradeMonText

@@ -693,6 +693,7 @@ wLinkTradeGetmonSpecies:: db
 wLinkTradeGetmonPersonality::
 wLinkTradeGetmonShiny:: db
 wLinkTradeGetmonForm:: db
+wMobileTradeAnimMode:: db ; full exchange, deposit or pickup
 
 
 SECTION UNION "Misc 404", WRAM0
@@ -1653,6 +1654,6 @@ SECTION "Mobile Trade Animation", WRAM0
 wMobileLightsStep:: db
 wMobileLightsFlags:: db
 wMobileLightsTimer:: db
-wcf65:: db
+wMobileTradePalette:: db
 wMobileAdapaterDevice:: db
-wcf64:: db
+wMobileTradePulseMoving:: db

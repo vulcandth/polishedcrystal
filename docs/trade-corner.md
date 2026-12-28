@@ -45,9 +45,9 @@ The layout follows the [Mobile Center’s Trade Corner](https://github.com/gb-mo
 
 Leave at least one conscious, non-Egg party member behind. Remove held items first, including mail. Eggs and the special Spiky-eared Pichu are ineligible. If two party members have the same species, OT ID, DVs and personality data, box one first so the server can tell which one left your party.
 
-Confirming a deposit **saves and removes** the outgoing Pokémon. Wait for the save to finish. You may then disconnect. A match requires another player and has no guaranteed completion time. The account page shows the deposit and whether a pickup is available.
+Confirming a deposit **saves and removes** the outgoing Pokémon. Once the server confirms the save, the mobile trade animation shows your Pokémon leaving. You may then disconnect. Even an immediate GTS match waits for a return visit. A match requires another player and has no guaranteed completion time. The account page shows the deposit and whether a pickup is available.
 
-Return to Teala with an open party slot and choose **either online option**. She checks your deposit first. While waiting, press **A** and confirm to take it back. **B** leaves it in place. Once a trade has matched, it cannot be canceled. Press **A** to collect it in the game. Ordinary trade evolution rules apply. The website never edits your party.
+Return to Teala with an open party slot and choose **either online option**. She checks your deposit first. While waiting, press **A** and confirm to take it back. **B** leaves it in place. Once a trade has matched, it cannot be canceled. Press **A** to collect it in the game. The receiving half of the animation reveals your new Pokémon before any trade evolution. Taking back your own deposit skips the animation. The website never edits your party.
 
 ![Confirming Online Wonder](../screenshots/online-wonder.png) ![Waiting for a match](../screenshots/online-waiting.png) ![Trade ready](../screenshots/online-ready.png)
 
