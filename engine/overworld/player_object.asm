@@ -52,7 +52,7 @@ SpawnPlayer:
 	ld [hl], a
 	ld hl, MAPOBJECT_TYPE
 	add hl, bc
-	ld [hl], OBJECTTYPE_SCRIPT
+	ld [hl], ((-1) & $f0) | OBJECTTYPE_SCRIPT
 	xor a
 	ldh [hMapObjectIndexBuffer], a
 	ld bc, wMapObjects
@@ -142,10 +142,6 @@ WritePersonXY::
 	and a
 	ret
 
-RefreshPlayerCoords:
-	call _RefreshPlayerCoords
-	ret
-
 MapPlayerCoordWarped:
 	; Movement queued on the old map must not survive a warp.
 	xor a
@@ -155,18 +151,15 @@ MapPlayerCoordWarped:
 ;	set FOLLOWER_IN_POKEBALL_F, [hl]
 	set FOLLOWER_INVISIBLE_F, [hl]
 	set FOLLOWER_INVISIBLE_ONE_STEP_F, [hl]
-	call _RefreshPlayerCoords
-	ld b, PLAYER
-	ld c, FOLLOWER
+	call RefreshPlayerCoords
+	lb bc, PLAYER, FOLLOWER
 	call MoveToObject
 ;	call UpdatedFollowerPositionAfterWarp
-	call MatchFollowerDirection
-	ret
+	jr MatchFollowerDirection
 
 MapPlayerCoordConnected:
-	call _RefreshPlayerCoords
-	ld b, PLAYER
-	ld c, FOLLOWER
+	call RefreshPlayerCoords
+	lb bc, PLAYER, FOLLOWER
 	call MoveToObject
 	ld b, FOLLOWER
 	call GetObjectCoord
@@ -180,7 +173,7 @@ MapPlayerCoordConnected:
 	jr z, .west
 	dec a
 	jr z, .east
-	jr .none
+	jr RefreshFollowingCoords
 
 .south
 	dec c
@@ -197,8 +190,17 @@ MapPlayerCoordConnected:
 	ld a, FOLLOWER
 	call MoveToCoord
 	call MatchFollowerDirection
-.none
-	call RefreshFollowingCoords
+	; fallthrough
+
+RefreshFollowingCoords::
+	lb bc, PLAYER, FOLLOWER
+	call FollowNotExact
+	ret c
+	ld a, FOLLOWER
+	call GetObjectStruct
+	ld hl, OBJECT_MOVEMENT_TYPE
+	add hl, de
+	ld [hl], SPRITEMOVEDATA_FOLLOWEROBJ
 	ret
 
 MatchFollowerDirection:
@@ -216,7 +218,7 @@ MatchFollowerDirection:
 	ld [hl], a
 	ret
 
-_RefreshPlayerCoords:
+RefreshPlayerCoords:
 	ld a, [wXCoord]
 	add 4
 	ld d, a
@@ -241,18 +243,6 @@ _RefreshPlayerCoords:
 	ld e, a
 	ld a, [wObjectFollow_Leader]
 	and a
-	ret
-
-RefreshFollowingCoords::
-	ld b, PLAYER
-	ld c, FOLLOWER
-	call FollowNotExact
-	ret c
-	ld a, FOLLOWER
-	call GetObjectStruct
-	ld hl, OBJECT_MOVEMENT_TYPE
-	add hl, de
-	ld [hl], SPRITEMOVEDATA_FOLLOWEROBJ
 	ret
 
 CopyObjectStruct::

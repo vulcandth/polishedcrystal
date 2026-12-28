@@ -1065,6 +1065,10 @@ Script_variablesprite:
 	add hl, de
 	call GetScriptByte
 	ld [hl], a
+	; Keep battle text intact until the overworld graphics are reloaded.
+	ld a, [wSpriteUpdatesEnabled]
+	and a
+	ret z
 	farjp ReloadSpriteIndex
 
 Script_appear:
@@ -2792,7 +2796,7 @@ ShowBadgeIcon:
 	ld [hli], a
 	inc a
 	ld [hl], a
-	ld b, 2
+	ld b, MAPS_COPY_SET_DEFAULT_PALS
 	jmp SafeCopyTilemapAtOnce
 
 Script_setquantity:
@@ -2834,12 +2838,10 @@ Pluralize:
 	ret
 
 Script_freezefollower:
-	farcall _FreezeFollower
-	ret
+	farjp _FreezeFollower
 
 Script_unfreezefollower:
-	farcall _UnfreezeFollower
-	ret
+	farjp _UnfreezeFollower
 
 Script_getfollowerdirection:
 	jmp Script_GetFollowerDirectionFromPlayer
@@ -2861,11 +2863,9 @@ Script_appearfolloweronestep:
 	jmp DoScriptWait
 
 Script_savefollowercoords:
-	farcall _SaveFollowerCoords
-	ret
+	farjp _SaveFollowerCoords
 
 Script_silentstowfollower:
 	xor a
 	ld [wScriptDelay], a
-	farcall _SilentStowFollower
-	ret
+	farjp _SilentStowFollower

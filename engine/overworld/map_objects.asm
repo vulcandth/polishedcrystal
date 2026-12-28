@@ -433,8 +433,7 @@ UpdateFollowerSprite:
 	ld hl, wFollowerStateFlags
 	bit FOLLOWER_IN_POKEBALL_F, [hl]
 	ret z
-	call SpawnPokeballOpening
-	ret
+	jmp SpawnPokeballOpening
 
 .water_tile
 	ld hl, OBJECT_FLAGS1
@@ -443,8 +442,7 @@ UpdateFollowerSprite:
 	ld hl, wFollowerStateFlags
 	set FOLLOWER_INVISIBLE_F, [hl]
 	set FOLLOWER_IN_POKEBALL_F, [hl]
-	call SpawnPokeballClosing
-	ret
+	jmp SpawnPokeballClosing
 
 CheckFollowerInvisOneStep:
 	; Although the below could be optimized, it is currently easier to understand.
@@ -1435,12 +1433,11 @@ WaitStep_InPlace:
 PokeballTracking:
 	ld hl, OBJECT_1D
 	add hl, bc
-	ld e, [hl]
-	inc hl
+	ld a, [hli]
+	ld e, a
 	ld d, [hl]
-	ld hl, OBJECT_SPRITE
-	add hl, de
-	ld a, [hl]
+	assert OBJECT_SPRITE == 0
+	ld a, [de]
 	and a
 	ret z
 	ld hl, OBJECT_SPRITE_X
@@ -2731,8 +2728,8 @@ InitTempObject:
 
 CopySpriteTempObjectData:
 	ld hl, wTempObjectCopyMapObjectIndex
-	ld [hl], -1
-	inc hl
+	ld a, -1
+	ld [hli], a
 	ld a, [de]
 	inc de
 	ld [hli], a
@@ -3185,8 +3182,7 @@ FreezeAllObjects:
 	inc a
 	cp NUM_OBJECT_STRUCTS
 	jr nz, .loop
-	call TryUnfreezeFollower
-	ret
+	; fallthrough
 
 TryUnfreezeFollower:
 	ld a, [wFollowerStateFlags]
@@ -3285,12 +3281,11 @@ _SaveFollowerCoords::
 	ld hl, wFollowerMapX
 	ld a, [hli]
 	ld c, [hl]
-	ld b, a
-	; b = X coord, c = Y coord
-	ld hl, wMap1ObjectYCoord
+	; Object structs store X then Y, map objects store Y then X.
+	assert wMap1ObjectXCoord == wMap1ObjectYCoord + 1
+	ld hl, wMap1ObjectXCoord
+	ld [hld], a
 	ld [hl], c
-	inc hl
-	ld [hl], b
 	ret
 
 UnfreezeAllObjects::
@@ -3572,16 +3567,12 @@ InitSprites:
 	jr nz, .not_vram1
 	or OAM_BANK1
 .not_vram1
+	ld d, a
 	ld hl, OBJECT_FLAGS2
 	add hl, bc
 	ld e, [hl]
-	bit UNDER_TILES_F, e
-	jr z, .not_under_tiles
-	or OAM_PRIO
-.not_under_tiles
-	ld hl, OBJECT_PALETTE
-	add hl, bc
-	ld d, a
+	assert OBJECT_FLAGS2 + 1 == OBJECT_PALETTE
+	inc hl
 	ld a, [hl]
 	and OAM_PALETTE
 	or d

@@ -11,112 +11,112 @@
     "max_visible": 1,
     "reason": "NavelRockRoof hides Leaf before selecting one VAR_PLAYERGENDER stand-in; Route10North uses one gender table entry and hides it on return. All stand-in flags start hidden.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
-      "maps/NavelRockRoof.asm": "314c8f5b5dd49969e7527949d13cf88b70dc8be01ad3919798994fb298ec4280",
-      "maps/Route10North.asm": "af5748fcb086ec40c34c15739b1d47a78ae27453cde3f73665b1e9888877276e"
+      "maps/NavelRockRoof.asm": "adc082003057169076da4368526b5ab3da8c5810565df2025f96dee7f0f8e8b3",
+      "maps/Route10North.asm": "9e4c2bd4af3d6cec270fc39995e2cf2c5f0fedc61225f15e96c0faf6deecaf99"
     },
     "writers": {
       "EVENT_LEAF_IN_NAVEL_ROCK": [
         [
           "NavelRockRoof",
-          29
+          32
         ],
         [
           "NavelRockRoof",
-          34
+          37
         ],
         [
           "NavelRockRoof",
-          50
+          69
         ]
       ],
       "EVENT_CHRIS_IN_NAVEL_ROCK": [
         [
           "NavelRockRoof",
-          86
+          105
         ],
         [
           "NavelRockRoof",
-          91
+          110
+        ],
+        [
+          "NavelRockRoof",
+          142
+        ],
+        [
+          "Route10North",
+          123
+        ],
+        [
+          "Route10North",
+          125
+        ]
+      ],
+      "EVENT_KRIS_IN_NAVEL_ROCK": [
+        [
+          "NavelRockRoof",
+          131
+        ],
+        [
+          "NavelRockRoof",
+          136
+        ],
+        [
+          "NavelRockRoof",
+          143
+        ],
+        [
+          "Route10North",
+          129
+        ],
+        [
+          "Route10North",
+          131
+        ]
+      ],
+      "EVENT_CRYS_IN_NAVEL_ROCK": [
+        [
+          "NavelRockRoof",
+          92
+        ],
+        [
+          "NavelRockRoof",
+          97
+        ],
+        [
+          "NavelRockRoof",
+          144
+        ],
+        [
+          "Route10North",
+          135
+        ],
+        [
+          "Route10North",
+          137
+        ]
+      ],
+      "EVENT_BETA_IN_NAVEL_ROCK": [
+        [
+          "NavelRockRoof",
+          118
         ],
         [
           "NavelRockRoof",
           123
         ],
         [
-          "Route10North",
-          114
-        ],
-        [
-          "Route10North",
-          116
-        ]
-      ],
-      "EVENT_KRIS_IN_NAVEL_ROCK": [
-        [
           "NavelRockRoof",
-          112
-        ],
-        [
-          "NavelRockRoof",
-          117
-        ],
-        [
-          "NavelRockRoof",
-          124
+          145
         ],
         [
           "Route10North",
-          120
+          141
         ],
         [
           "Route10North",
-          122
-        ]
-      ],
-      "EVENT_CRYS_IN_NAVEL_ROCK": [
-        [
-          "NavelRockRoof",
-          73
-        ],
-        [
-          "NavelRockRoof",
-          78
-        ],
-        [
-          "NavelRockRoof",
-          125
-        ],
-        [
-          "Route10North",
-          126
-        ],
-        [
-          "Route10North",
-          128
-        ]
-      ],
-      "EVENT_BETA_IN_NAVEL_ROCK": [
-        [
-          "NavelRockRoof",
-          99
-        ],
-        [
-          "NavelRockRoof",
-          104
-        ],
-        [
-          "NavelRockRoof",
-          126
-        ],
-        [
-          "Route10North",
-          132
-        ],
-        [
-          "Route10North",
-          134
+          143
         ]
       ]
     }
@@ -130,7 +130,7 @@
     "max_visible": 1,
     "reason": "MahoganyGym hides the pre-takeover population before revealing Rockets; RadioTower5F hides Rockets before restoring civilians. The post-takeover population starts hidden.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
       "maps/MahoganyGym.asm": "8eb9e5fbaacc268f17a9ed0a5c79033bf4410455ed179da6c4a6812682951fe0",
       "maps/RadioTower5F.asm": "4f4e5dba4f9b6cc793d3856e55deea7b463a9351ce81d673b11304d69ef6ce3e"
@@ -175,7 +175,7 @@
     "max_visible": 1,
     "reason": "MahoganyGym hides the pre-takeover population before revealing Rockets; RadioTower5F hides Rockets before restoring civilians. The post-takeover population starts hidden.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
       "maps/MahoganyGym.asm": "8eb9e5fbaacc268f17a9ed0a5c79033bf4410455ed179da6c4a6812682951fe0",
       "maps/RadioTower5F.asm": "4f4e5dba4f9b6cc793d3856e55deea7b463a9351ce81d673b11304d69ef6ce3e"
@@ -216,7 +216,7 @@
     "max_visible": 1,
     "reason": "MahoganyGym hides the pre-takeover population before revealing Rockets; RadioTower5F hides Rockets before restoring civilians. The post-takeover population starts hidden.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
       "maps/MahoganyGym.asm": "8eb9e5fbaacc268f17a9ed0a5c79033bf4410455ed179da6c4a6812682951fe0",
       "maps/RadioTower5F.asm": "4f4e5dba4f9b6cc793d3856e55deea7b463a9351ce81d673b11304d69ef6ce3e"
@@ -257,7 +257,7 @@
     "max_visible": 1,
     "reason": "The stair-blocking guard disappears at the start of takeover and is never restored; the post-takeover guard appears only after takeover ends.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
       "maps/MahoganyGym.asm": "8eb9e5fbaacc268f17a9ed0a5c79033bf4410455ed179da6c4a6812682951fe0",
       "maps/RadioTower5F.asm": "4f4e5dba4f9b6cc793d3856e55deea7b463a9351ce81d673b11304d69ef6ce3e"
@@ -294,7 +294,7 @@
     "max_visible": 5,
     "reason": "Special_SelectRandomBugContestContestants hides five of ten contestants; both result-copy routines copy only the five remaining A flags. Results cleanup hides every B flag.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
       "engine/events/bug_contest/contest.asm": "39480bf8614209605113aba6dcf1d9848ee52d2862b23cfb26c101d5b3272afb",
       "engine/events/std_scripts.asm": "c39481acd8368caff25b001d91c9bc55c4c03d5d59044a72ab5f5e17e5b3bae5",
@@ -373,41 +373,41 @@
     "max_visible": 1,
     "reason": "The two Wise Trio layouts start hidden. Their only writes select opposite layouts in TinTower1FNPCsCallback; object loading happens after the callback.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
-      "maps/TinTower1F.asm": "d2b93b5d50ea3eaebe33ea6e0a7e0e3bd0f28cdacb30d3113dea05e8d95b4279"
+      "maps/TinTower1F.asm": "6f2d6ed22250c0c099128355214082dbd6812a2bed37c0718a3d35bd28c99f3f"
     },
     "writers": {
       "EVENT_TIN_TOWER_1F_WISE_TRIO_1": [
+        [
+          "TinTower1F",
+          53
+        ],
+        [
+          "TinTower1F",
+          83
+        ],
+        [
+          "TinTower1F",
+          155
+        ],
+        [
+          "TinTower1F",
+          159
+        ],
+        [
+          "TinTower1F",
+          163
+        ]
+      ],
+      "EVENT_TIN_TOWER_1F_WISE_TRIO_2": [
         [
           "TinTower1F",
           52
         ],
         [
           "TinTower1F",
-          86
-        ],
-        [
-          "TinTower1F",
-          158
-        ],
-        [
-          "TinTower1F",
-          162
-        ],
-        [
-          "TinTower1F",
-          166
-        ]
-      ],
-      "EVENT_TIN_TOWER_1F_WISE_TRIO_2": [
-        [
-          "TinTower1F",
-          51
-        ],
-        [
-          "TinTower1F",
-          87
+          84
         ]
       ]
     }
@@ -421,9 +421,9 @@
     "max_visible": 1,
     "reason": "Kurt starts in the front room. The callback hides one Kurt before showing the other; the Well restore occurs before ball-making is unlocked. Other writers only hide him.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
-      "maps/KurtsHouse.asm": "19b4fb1dbf7d180b724d968e7bc134710f2653401ee515d6934ab758d6abae20",
+      "maps/KurtsHouse.asm": "be001bd78f5569390949254d460663a51cf90d749d0c2ecef557741c4ef851d7",
       "maps/PlayersHouse2F.asm": "fdebca779c4607e005e8b88e51f6061604839a92e31108779f872e2367dc0451",
       "maps/SlowpokeWellB1F.asm": "c0d3188b95cbbe8b5a399ca35175befcb4bc92bb7020c5295d5cda84b2720bfe"
     },
@@ -483,9 +483,9 @@
     "max_visible": 4,
     "reason": "Three stone beasts are replaced sequentially. Each live beast appears five frames before its own stone copy disappears: at most four beast objects coexist, not six. Preserve the temporary overlapping pair.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
-      "maps/BurnedTowerB1F.asm": "b34b620da12583c9354f7720642a0bc5a89270644da574eae0e7f883da78f8e2"
+      "maps/BurnedTowerB1F.asm": "db7ca13b9d42596147341fa20f8ebb1b24cadc3fd78fc6227b20abf47205604a"
     },
     "writers": {
       "object:BurnedTowerB1F#2": [],
@@ -546,10 +546,10 @@
     "max_visible": 1,
     "reason": "The initial voyage uses first-trip passengers. Leaving at Vermilion hides that cohort permanently; later boarding selects eastbound or westbound before warping onto the ship.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
       "maps/OlivinePort.asm": "9ba7e5d9da911c3a8bd26f806b3f99067ec0aeef1a6d95f40dbad1736723eaef",
-      "maps/VermilionPort.asm": "74d5879d9883843fea506399e0de67ee7d7b5dfdf1dc71492d28ab1237212ef3"
+      "maps/VermilionPort.asm": "bf6eafe9355a849fcc5cf4a94002d8dab838feb9cd6132892210a62ba137566f"
     },
     "writers": {
       "EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP": [
@@ -589,9 +589,9 @@
     "max_visible": 1,
     "reason": "The coordinate trigger selects one battle branch by weekday/final-Lyra state. Both start hidden, and each branch removes its own visitor before returning control.",
     "sources": {
-      "constants/event_flags.asm": "389df49dc90f7bb803a843046fd68b055116dd466093c50c5ff4042db51b2b19",
+      "constants/event_flags.asm": "a150ae9c0bdaca56060deac4303865681736d691d99e8e6cdbc99dfd62d47735",
       "data/events/initialize_events.asm": "af3e7bb872319e04a945c1715612307ed1fe8d6aa74d567a9c19a8ff099f9886",
-      "maps/IndigoPlateauPokecenter1F.asm": "16df2da7991fcc34ec76f262bc36d15c08774b2fcbbadb80913bdd85b6988022"
+      "maps/IndigoPlateauPokecenter1F.asm": "f562d0a6f6529bd404676142ec740d364513475f74532d7ce77dc8658163f321"
     },
     "writers": {
       "EVENT_INDIGO_PLATEAU_POKECENTER_RIVAL": [

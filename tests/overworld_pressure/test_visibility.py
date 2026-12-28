@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from overworld_pressure.rom import Rom, constants
+from overworld_pressure.rom import DEBUG_ROM, Rom, constants
 from overworld_pressure.model import Analyzer, emitted_profile
 from overworld_pressure.scripted import ScriptPaths
 from overworld_pressure.visibility import State, Unresolved, Visibility
@@ -33,7 +33,7 @@ class EmissionTests(unittest.TestCase):
 class VisibilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        p = ROOT / 'polishedcrystal-debug-3.2.3.gbc'
+        p = DEBUG_ROM
         if not p.exists():
             raise unittest.SkipTest('Build the debug ROM')
         cls.r = Rom(p,p.with_suffix('.sym'),constants())
@@ -168,6 +168,8 @@ Unknown:
 
     def test_observed_interaction_shadow_belongs_to_follower_not_player(self):
         frame=json.loads((ROOT/'tests/overworld_pressure/follower_shadow_frame.json').read_text())
+        # Translate the follower sprite ID from the 3.2.3 capture.
+        frame['objects'][self.r.c['OBJECT_LENGTH']] = self.r.c['SPRITE_FOLLOWER']
         with_follower=analyze_frame(self.r,frame)
         without=analyze_frame(self.r,frame,follower=False)
         shadows=[o for o in with_follower['contributors'] if o.get('effect')=='shadow']

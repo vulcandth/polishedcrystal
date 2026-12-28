@@ -9,6 +9,8 @@ use vibe_emu_core::{
 struct Machine {
     gb: GameBoy,
     symbols: HashMap<String, (usize, u16)>,
+    follower_sprite: u8,
+    shadow_palette: u8,
 }
 
 impl Machine {
@@ -36,10 +38,21 @@ impl Machine {
         let mut gb = GameBoy::new(Model::Cgb(CgbRevision::default()));
         gb.mmu.wram.fill([0; 0x1000]);
         gb.mmu.hram.fill(0);
-        gb.mmu.load_cart(Cartridge::from_bytes(
-            fs::read(env::var("FOLLOWER_TEST_ROM").unwrap()).unwrap(),
-        ));
-        Self { gb, symbols }
+        let rom = fs::read(env::var("FOLLOWER_TEST_ROM").unwrap()).unwrap();
+        // Inserting ordinary sprites or palettes can move these IDs.
+        let offset = |name: &str| {
+            let (bank, address) = symbols[name];
+            bank * 0x4000 + (address as usize & 0x3fff)
+        };
+        let follower_sprite = rom[offset("FollowObjTemplate")];
+        let shadow_palette = rom[offset("SpawnShadow.ShadowObject") + 1];
+        gb.mmu.load_cart(Cartridge::from_bytes(rom));
+        Self {
+            gb,
+            symbols,
+            follower_sprite,
+            shadow_palette,
+        }
     }
 
     fn read(&mut self, name: &str, offset: u16) -> u8 {
@@ -123,7 +136,7 @@ fn reveal_allocates_follower_palette_without_opening_menu() {
     let mut m = Machine::new();
     m.write("wPlayerStruct", 0, 1);
     m.write("wPlayerPalIndex", 0, 1);
-    m.write("wFollowerStruct", 0, 0xda);
+    m.write("wFollowerStruct", 0, m.follower_sprite);
     m.write("wFollowerFlags", 0, 1);
     m.write("wFollowerPalIndex", 0, 0x80);
     m.write("wFollowerStateFlags", 0, 3); // invisible for one step after warp
@@ -159,6 +172,123 @@ fn clearing_npc_associations_stays_inside_object_array() {
 }
 
 #[test]
+fn map_connection_preserves_follower_and_translates_moving_npcs() {
+    let mut m = Machine::new();
+    // The map setup script already moved the follower. Only NPCs need the (-20, +4) shift.
+    m.write("wLastMapXCoord", 0, 22);
+    m.write("wLastMapYCoord", 0, 5);
+    m.write("wXCoord", 0, 2);
+    m.write("wYCoord", 0, 9);
+    m.write("wFollowerStruct", 0, m.follower_sprite);
+    m.write("wFollowerMapObjectIndex", 0, 1);
+    m.write("wFollowerMapX", 0, 5);
+    m.write("wFollowerMapY", 0, 13);
+    m.write("wObject2Struct", 0, 1);
+    m.write("wObject2MapX", 0, 28);
+    m.write("wObject2MapY", 0, 11);
+    m.write("wObject2LastMapX", 0, 27);
+    m.write("wObject2LastMapY", 0, 11);
+    m.write("wObject2InitX", 0, 26);
+    m.write("wObject2InitY", 0, 10);
+    m.write("wObject3Struct", 0, 2); // no match in the destination
+    // A matching sprite and origin in the reserved slot must never claim the NPC.
+    for name in ["wMap1Object", "wMap20Object"] {
+        for (i, byte) in [0xff, 1, 14, 6].into_iter().enumerate() {
+            m.write(name, i as u16, byte);
+        }
+    }
+    m.call("ReassociateMapObjectsOrDelete", 0, "wPlayerStruct");
+    assert_eq!(m.read("wFollowerStruct", 0), m.follower_sprite);
+    assert_eq!(m.read("wFollowerMapObjectIndex", 0), 1);
+    assert_eq!(
+        (m.read("wFollowerMapX", 0), m.read("wFollowerMapY", 0)),
+        (5, 13)
+    );
+    assert_eq!(m.read("wMap1Object", 0), 0xff);
+    assert_eq!(m.read("wMap20Object", 0), 2);
+    assert_eq!(m.read("wObject2MapObjectIndex", 0), 20);
+    assert_eq!(
+        (m.read("wObject2MapX", 0), m.read("wObject2MapY", 0)),
+        (8, 15)
+    );
+    assert_eq!(
+        (m.read("wObject2LastMapX", 0), m.read("wObject2LastMapY", 0)),
+        (7, 15)
+    );
+    assert_eq!(
+        (m.read("wObject2InitX", 0), m.read("wObject2InitY", 0)),
+        (6, 14)
+    );
+    assert_eq!(m.read("wObject3Struct", 0), 0);
+    assert_eq!(m.read("wObject3MapObjectIndex", 0), 0xff);
+}
+
+#[test]
+fn follower_scripts_preserve_coordinates_and_explicit_freeze() {
+    let mut m = Machine::new();
+    m.write("wPlayerSprite", 0, 1);
+    m.write("wFollowerStruct", 0, m.follower_sprite);
+    m.write("wMap1Object", 0, 1);
+    m.write("wFollowerMapX", 0, 18);
+    m.write("wFollowerMapY", 0, 27);
+    m.call("Script_savefollowercoords", 0, "wPlayerStruct");
+    assert_eq!(m.read("wMap1ObjectXCoord", 0), 18);
+    assert_eq!(m.read("wMap1ObjectYCoord", 0), 27);
+
+    // RefreshFollowingCoords sets the follower movement type used by FreezeAllObjects.
+    m.call("RefreshFollowingCoords", 0, "wPlayerStruct");
+    m.call("FreezeAllObjects", 0, "wPlayerStruct");
+    assert_eq!(m.read("wPlayerFlags", 1) & 0x20, 0x20);
+    assert_eq!(m.read("wFollowerFlags", 1) & 0x20, 0);
+    m.call("Script_freezefollower", 0, "wPlayerStruct");
+    m.call("FreezeAllObjects", 0, "wPlayerStruct");
+    assert_eq!(m.read("wFollowerFlags", 1) & 0x20, 0x20);
+    m.call("Script_unfreezefollower", 0, "wPlayerStruct");
+    assert_eq!(m.read("wFollowerFlags", 1) & 0x20, 0);
+    assert_eq!(m.read("wFollowerStateFlags", 0) & 4, 0);
+}
+
+#[test]
+fn substitute_sprite_uses_first_map_event_without_replacing_follower() {
+    let mut m = Machine::new();
+    m.write("wMap1ObjectSprite", 0, m.follower_sprite);
+    m.write("wPlayerSprite", 0, 1);
+    m.write("wXCoord", 0, 12);
+    m.write("wYCoord", 0, 22);
+    m.call(
+        "SnowtopMountainOutsideStartPanningScript.PreparePlayerSubstitute",
+        0,
+        "wPlayerStruct",
+    );
+    assert_eq!(m.read("wMap1ObjectSprite", 0), m.follower_sprite);
+    assert_eq!(m.read("wMap2ObjectSprite", 0), 1);
+    assert_eq!(
+        (
+            m.read("wMap2ObjectXCoord", 0),
+            m.read("wMap2ObjectYCoord", 0)
+        ),
+        (16, 26)
+    );
+}
+
+#[test]
+fn patched_continue_clears_both_reserved_structs_only_on_map_rebuild() {
+    for (flags, expected) in [(0, 0xa5), (2, 0)] {
+        let mut m = Machine::new();
+        m.write("wStatusFlags3", 0, flags); // bit 1 requests a map rebuild
+        m.write("wPlayerStruct", 0, 0xa5);
+        m.write("wFollowerStruct", 0, 0xa5);
+        m.write("wFollowerPalIndex", 0, 0xa5);
+        m.write("wObject2Struct", 0, 0x5a);
+        m.call("Continue.PrepareMap", 0, "wPlayerStruct");
+        assert_eq!(m.read("wPlayerStruct", 0), expected);
+        assert_eq!(m.read("wFollowerStruct", 0), expected);
+        assert_eq!(m.read("wFollowerPalIndex", 0), expected);
+        assert_eq!(m.read("wObject2Struct", 0), 0x5a);
+    }
+}
+
+#[test]
 fn warp_discards_old_spin_and_jump() {
     let mut m = Machine::new();
     m.write("wFollowerSpinning", 0, 4);
@@ -172,7 +302,11 @@ fn trainer_fixture(x: u8, y: u8, hidden: bool, active: bool) -> Machine {
     let mut m = Machine::new();
     m.write("wPlayerMapX", 0, 10);
     m.write("wPlayerMapY", 0, 10);
-    m.write("wFollowerStruct", 0, if active { 0xda } else { 0 });
+    m.write(
+        "wFollowerStruct",
+        0,
+        if active { m.follower_sprite } else { 0 },
+    );
     m.write("wFollowerMapX", 0, x);
     m.write("wFollowerMapY", 0, y);
     m.write("wFollowerFlags", 0, u8::from(hidden));
@@ -181,7 +315,8 @@ fn trainer_fixture(x: u8, y: u8, hidden: bool, active: bool) -> Machine {
     m.write("wObject2MapY", 0, 10);
     m.write("wObject2Direction", 0, 12); // facing right, towards player
     // Map object 2: active trainer with range 5 and an unbeaten flag-0 header.
-    let header = [2, 1, 10, 6, 0, 0, 0, 0, 2, 5, 0, 0xc1, 0xff, 0xff];
+    // The high nibble enables all times of day, the low nibble selects a trainer.
+    let header = [2, 1, 10, 6, 0, 0, 0, 0xf2, 5, 0, 0xc1, 0xff, 0xff];
     for (i, value) in header.into_iter().enumerate() {
         m.write("wMap2Object", i as u16, value);
     }
@@ -288,7 +423,11 @@ fn goldenrod_harbor_gate_saved_game() {
 fn shadow_fixture(objects: u16) -> Machine {
     let mut m = Machine::new();
     for i in 0..objects {
-        m.write("wObjectStructs", i * 34, if i == 1 { 0xda } else { 1 });
+        m.write(
+            "wObjectStructs",
+            i * 34,
+            if i == 1 { m.follower_sprite } else { 1 },
+        );
         m.write("wObjectStructs", i * 34 + 16, 4);
         m.write("wObjectStructs", i * 34 + 17, 4);
         m.write("wObjectStructs", i * 34 + 33, if i == 1 { 0x80 } else { i as u8 });
@@ -322,9 +461,15 @@ fn optional_shadow_uses_free_or_identical_palette_but_not_a_fading_or_mon_match(
         (8, true, false, true, false),
     ] {
         let mut m = shadow_fixture(objects);
-        if gray {m.write("wObjectStructs", 7*34+33,28);}
-        if transition {m.write("wObjectPrevGlowTypes",7,0x81);}
-        if mon {m.write("wObjectStructs",7*34,0xda);}
+        if gray {
+            m.write("wObjectStructs", 7 * 34 + 33, m.shadow_palette);
+        }
+        if transition {
+            m.write("wObjectPrevGlowTypes", 7, 0x81);
+        }
+        if mon {
+            m.write("wObjectStructs", 7 * 34, m.follower_sprite);
+        }
         m.call("SpawnShadow",0,"wFollowerStruct");
         assert_eq!(m.read("wObjectStructs",objects*34)!=0,allowed,
                    "objects={objects} gray={gray} transition={transition} mon={mon}");

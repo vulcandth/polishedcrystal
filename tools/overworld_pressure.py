@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from overworld_pressure.rom import ROOT, Rom, constants
+from overworld_pressure.rom import DEBUG_ROM, ROOT, Rom, constants
 from overworld_pressure.model import Analyzer, TIMES, LIMITS
 from overworld_pressure.report import write_report
 from overworld_pressure.trace import summarize
@@ -16,7 +16,7 @@ from overworld_pressure.trace import summarize
 
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--rom", type=Path, default=ROOT / "polishedcrystal-debug-3.2.3.gbc")
+    p.add_argument("--rom", type=Path, default=DEBUG_ROM)
     p.add_argument("--sym", type=Path, help="matching RGBDS symbols (default: ROM basename.sym)")
     p.add_argument("--rgbasm", default=os.environ.get("RGBASM", "rgbasm"))
     p.add_argument("--define", action="append", default=[], help="RGBDS build define for constant extraction")
@@ -49,7 +49,7 @@ def parser():
 
 
 def capture(args, rom):
-    core = args.vibe_emu.resolve() / "crates/vibe-emu-core/src/lib.rs"
+    core = args.vibe_emu.resolve() / "crates/vibe-emu-core/Cargo.toml"
     if not core.exists():
         raise ValueError(f"vibeEmu core not found: {core}")
     # Validate inputs before invoking the runner, including bounded total work.
@@ -64,11 +64,12 @@ def capture(args, rom):
         raise ValueError("Capture is limited to 100000 requested frames")
     with tempfile.TemporaryDirectory(prefix="overworld-capture-") as directory:
         directory = Path(directory)
-        lib = directory / "libvibe_emu_core.rlib"
+        lib = directory / "release/libvibe_emu_core.rlib"
         binary = directory / "capture"
-        subprocess.run(["rustc", "--edition=2024", "--crate-type=rlib", "--crate-name", "vibe_emu_core", "-O", str(core), "-o", str(lib)],
-                       env={**os.environ, "CARGO_PKG_VERSION": "0.0.2"}, check=True)
+        subprocess.run(["cargo", "build", "--locked", "--release", "--lib", "--target-dir", str(directory),
+                        "--manifest-path", str(core)], check=True)
         subprocess.run(["rustc", "--edition=2024", "-O", str(ROOT / "tools/overworld_pressure/capture.rs"),
+                        "-L", f"dependency={lib.parent / 'deps'}",
                         "--extern", f"vibe_emu_core={lib}", "-o", str(binary)], check=True)
         args.trace.parent.mkdir(parents=True, exist_ok=True)
         with args.trace.open("w") as out:

@@ -161,6 +161,7 @@ AbilityFlags:
 	abilflag SLUSH_RUSH
 	abilflag GALVANIZE
 	abilflag CORROSION
+	abilflag INNARDS_OUT
 	abilflag FLUFFY, IGNORABLE
 	abilflag TANGLING_HAIR
 	abilflag SCREEN_CLEANER
@@ -173,7 +174,7 @@ AbilityFlags:
 	abilflag WIND_RIDER, IGNORABLE
 	abilflag CUD_CHEW
 	abilflag SHARPNESS
-	abilflag ARMOR_TAIL
+	abilflag ARMOR_TAIL, IGNORABLE
 	abilflag MINDS_EYE, IGNORABLE
 	abilflag MEGA_SOL
 	assert_table_length NUM_ABILITIES

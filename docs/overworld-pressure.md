@@ -25,8 +25,8 @@ A scan below all limits does **not** certify unvisited scripts or event states.
 
 Requires Python 3.10+, RGBDS (`rgbasm` on PATH), and a matching ROM and `.sym` file
 built from the current source checkout. The defaults are
-`polishedcrystal-debug-3.2.3.gbc` and its `.sym`. Capture additionally requires Rust
-and the dependency-free `vibe-emu-core` checkout in `../vibeEmu`.
+`polishedcrystal-debug-3.3.0.gbc` and its `.sym`. Capture additionally requires Rust,
+Cargo, and the `vibeEmu` checkout in `../vibeEmu`.
 
 ```sh
 # Current saved-game issue: move north toward Proton in Slowpoke Well.
@@ -39,7 +39,7 @@ python3 tools/overworld_pressure.py scan --all --surf \
 
 # Replay Continue, then walk up and wait for the trainer's shock emote.
 python3 tools/overworld_pressure.py capture \
-  --save polishedcrystal-debug-3.2.3.sav --input up:16,wait:120 \
+  --save polishedcrystal-debug-3.3.0.sav --input up:16,wait:120 \
   --trace /tmp/proton.jsonl --json /tmp/proton-pressure.json \
   --html /tmp/proton-pressure.html
 

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from overworld_pressure.effects import weighted_choices, palette_choices
 from overworld_pressure.artwork import Artwork, png, tile_pixels
 from overworld_pressure.model import Analyzer, distinct_palette_count
-from overworld_pressure.rom import Rom, constants
+from overworld_pressure.rom import DEBUG_ROM, Rom, constants
 from overworld_pressure.scripted import ScriptPaths
 from overworld_pressure.trace import analyze_frame
 
@@ -75,7 +75,7 @@ Scene:
 class GlowAndWitnessTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        p = ROOT / 'polishedcrystal-debug-3.2.3.gbc'
+        p = DEBUG_ROM
         if not p.exists():
             raise unittest.SkipTest('Build the debug ROM')
         cls.rom = Rom(p, p.with_suffix('.sym'), constants())

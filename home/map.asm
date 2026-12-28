@@ -226,7 +226,7 @@ LoadMapAttributes::
 	pop de
 	ld a, -1
 	ld [wMap1Object], a
-	ld hl, wMapObjects + MAPOBJECT_LENGTH * 2
+	ld hl, wMap{d:FIRST_MAP_OBJECT}Object
 	ld a, [de]
 	inc de
 	ld [wCurMapObjectEventCount], a
@@ -238,13 +238,13 @@ LoadMapAttributes::
 	ld a, [wCurMapObjectEventCount]
 	call CopyMapObjectHeaders
 
-; get NUM_OBJECTS - 2 - [wCurMapObjectEventCount]
+; Skip the reserved player and follower slots.
 	ld a, [wCurMapObjectEventCount]
-	cp NUM_OBJECTS - 2
+	cp MAX_OBJECT_EVENTS
 	jr nc, .skip
-	; a = NUM_OBJECTS - 2 - a
+	; a = MAX_OBJECT_EVENTS - a
 	cpl
-	add NUM_OBJECTS - 2 + 1
+	add MAX_OBJECT_EVENTS + 1
 	inc hl
 ; Fill the remaining sprite IDs and y coords with 0 and -1, respectively.
 	ld bc, MAPOBJECT_LENGTH
@@ -500,7 +500,7 @@ LoadBlockData::
 	ldh [hVBlank], a
 	ld hl, wOverworldMapBlocks
 	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
-	xor a
+	ld a, [wMapBorderBlock]
 	rst ByteFill
 	call ChangeMap
 	call FillMapConnections
@@ -1415,12 +1415,13 @@ GetBlockLocation::
 	add 6
 	ld c, a
 	ld b, 0
-	ld hl, wOverworldMapBlocks + 1
-	add hl, bc
+	; Coordinates include 4 tiles of padding, but the buffer has 6.
+	; Add the difference before halving so -5 and -6 use the outermost block.
+	ld hl, wOverworldMapBlocks
 	ld a, e
+	add 2
 	srl a
 	jr z, .nope
-	and a
 .loop
 	srl a
 	jr nc, .ok
@@ -1434,6 +1435,8 @@ GetBlockLocation::
 
 .nope
 	ld c, d
+	inc c
+	inc c
 	srl c
 	ld b, 0
 	add hl, bc

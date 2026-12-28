@@ -35,7 +35,7 @@ TrainerHouseB1FCallback:
 .got_opponent
 	call GetDailyTrainerHouseOpponent
 	ld a, [hl]
-	farjp LoadTrainerSpriteAsMapObject1
+	farjp LoadTrainerSpriteAsFirstMapObject
 
 .IsOpponentValid:
 	cp OPP_EN

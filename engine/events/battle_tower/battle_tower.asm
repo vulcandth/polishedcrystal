@@ -157,23 +157,21 @@ Special_BattleTower_CommitChallengeResult:
 	adc 0
 	ld [hl], a
 
-	; If this is a new record, update it.
-	ld a, [de]
-	cp [hl]
-	ld a, [hli]
-	jr nc, .no_new_hibyte_record
-	ld [de], a
+	; Test whether the current streak is greater than the old record
+	; by subtracting them, low byte first.
 	inc de
-	ld a, [hl]
-	ld [de], a
-
-.no_new_hibyte_record
-	inc de
+	inc hl
 	ld a, [de]
-	cp [hl]
-	ld a, [hli]
+	sub [hl]
+	dec de
+	dec hl
+	ld a, [de]
+	sbc [hl]
 	jr nc, .record_done
-	ld [de], a
+
+	; If this is a new record, update it.
+	ld bc, 2
+	rst CopyBytes
 
 .record_done
 	; Reset winstreak if we lost
@@ -758,15 +756,15 @@ Special_BattleTower_LoadOpponentTrainerAndPokemonsWithOTSprite:
 	ld c, a
 	ld b, 0
 	farcall WriteBattleTowerTrainerName
-LoadTrainerSpriteAsMapObject1::
+LoadTrainerSpriteAsFirstMapObject::
 	ld c, a
 	ld b, 0
 	dec c
 	ld hl, BTTrainerClassSprites
 	add hl, bc
 	ld a, [hl]
-LoadSpriteAsMapObject1::
-	ld [wMap1ObjectSprite], a
+LoadSpriteAsFirstMapObject::
+	ld [wMap{d:FIRST_MAP_OBJECT}ObjectSprite], a
 	ldh [hUsedSpriteIndex], a
 	ld a, 24
 	ldh [hUsedSpriteTile], a

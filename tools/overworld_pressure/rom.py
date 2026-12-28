@@ -8,6 +8,7 @@ import tempfile
 from functools import lru_cache
 
 ROOT = Path(__file__).resolve().parents[2]
+DEBUG_ROM = ROOT / 'polishedcrystal-debug-3.3.0.gbc'
 
 
 def signed(n):
@@ -51,7 +52,7 @@ def decompress(data, start=0):
             offset = data[pos]
             pos += 1
             if offset >= 128:
-                source = len(out) + 127 - offset
+                source = len(out) + signed(offset)
             else:
                 source = (offset << 8) | data[pos]
                 pos += 1
@@ -285,11 +286,17 @@ class Rom:
             if source.exists():
                 lines = [i for i, line in enumerate(source.read_text().splitlines(), 1)
                          if re.match(r"\s*(object_event|\w+_event)\s", line) and not re.match(r"\s*(warp|coord|bg)_event", line)]
+            size = self.c["OBJECT_EVENT_SIZE"]
             for i in range(self.data[pos]):
-                r = self.data[pos + 1 + i * 13:pos + 14 + i * 13]
-                obj = Obj(f"{name}#{i + 2}", name, i + 2, signed((r[2] - 4) & 255), signed((r[1] - 4) & 255),
-                          r[0], r[3], r[4], r[5], r[6], r[7], r[8], int.from_bytes(r[9:11], "little"),
-                          int.from_bytes(r[11:13], "little"), f"maps/{name}.asm:{lines[i] if i < len(lines) else 1}")
+                start = pos + 1 + i * size
+                r = self.data[start:start + size]
+                # object_event packs time and type together. The analyzer uses 255 for all times.
+                time_mask = r[6] >> 4
+                slot = i + self.c["FIRST_MAP_OBJECT"]
+                obj = Obj(f"{name}#{slot}", name, slot, signed((r[2] - 4) & 255), signed((r[1] - 4) & 255),
+                          r[0], r[3], r[4], r[5], 255 if time_mask == 15 else time_mask, r[6] & 15,
+                          r[7], self.word(start + 8), self.word(start + 10),
+                          f"maps/{name}.asm:{lines[i] if i < len(lines) else 1}")
                 objects.append(obj)
             m = Map(name, (group, index), tileset, environment, width * 2, height * 2,
                     cells, objects, warps, [], callbacks=callbacks, scenes=scenes)
@@ -345,7 +352,7 @@ class Rom:
         for name in re.findall(r"^\s*overcast_map (\w+)", text, re.M):
             ids.update(aliases.get(name, [name]))
         # Fixed/special weather branches supplement the random-overcast tables.
-        for path in ("engine/events/weather.asm", "engine/events/overcast.asm"):
+        for path in ("engine/overworld/weather.asm", "engine/events/overcast.asm"):
             ids.update(re.findall(r"\bMAP_([A-Z][A-Z0-9_]+)", (ROOT / path).read_text()))
         mapping = dict(re.findall(r"^\s*map_attributes (\w+), (\w+),", (ROOT / "data/maps/attributes.asm").read_text(), re.M))
         for m in self.maps.values():

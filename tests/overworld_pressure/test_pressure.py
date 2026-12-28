@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from overworld_pressure.rom import Obj, Rom, constants, decompress
+from overworld_pressure.rom import DEBUG_ROM, Obj, Rom, constants, decompress
 from overworld_pressure.model import (Analyzer, deduplicate, distinct_palette_count, flood,
                                      push_positions, row_profile)
 from overworld_pressure.trace import scanlines, analyze_frame, summarize
@@ -102,13 +102,16 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(decompress(bytes([0xfc, 2, 0x12, 0x30, 255])), bytes([0x10, 0x20, 0x30]))
         self.assertEqual(decompress(bytes([0xfd, 2, 0x12, 0x30, 255])), bytes([255, 1, 2]))
         self.assertEqual(decompress(bytes([0xfe, 2, 0x12, 0x30, 255])), bytes([1, 2, 3]))
-        self.assertEqual(decompress(bytes([0, 42, 0x83, 0x80, 255])), bytes([42] * 5))
+        self.assertEqual(decompress(bytes([0, 42, 0x83, 0xff, 255])), bytes([42] * 5))
+        literals = bytes(range(128))
+        self.assertEqual(decompress(bytes([0xe0, 127]) + literals + bytes([0x81, 0x80, 255])),
+                         literals + literals[:2])
 
 
 class BuiltRomTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        rom = ROOT / "polishedcrystal-debug-3.2.3.gbc"
+        rom = DEBUG_ROM
         if not rom.exists():
             raise unittest.SkipTest("Build the debug ROM for integration tests")
         cls.rom = Rom(rom, rom.with_suffix(".sym"), constants())
@@ -116,10 +119,21 @@ class BuiltRomTests(unittest.TestCase):
 
     def test_every_map_decodes_and_split_connections_are_preserved(self):
         self.assertGreater(len(self.rom.maps), 600)
+        for m in self.rom.maps.values():
+            self.assertLessEqual(len(m.objects), self.rom.c["MAX_OBJECT_EVENTS"], m.name)
         connections = self.rom.maps["Route13"].connections
         self.assertIn(("Route14", 0, 20, "south", 0, 18), connections)
         self.assertIn(("LuckyIsland", 18, 20, "south", 18, 256), connections)
-        self.assertIn(("Route36", -22, -16, "north", 0, 256), self.rom.maps["RuinsOfAlphOutside"].connections)
+        self.assertIn(("Route36", -18, -16, "north", 0, 256), self.rom.maps["RuinsOfAlphOutside"].connections)
+
+    def test_packed_object_time_and_type_after_reserved_slots(self):
+        substitute, skier, boarder = self.rom.maps["SnowtopMountainOutside"].objects[:3]
+        self.assertEqual((substitute.index, substitute.time), (2, 255))
+        self.assertEqual((skier.index, skier.sprite, skier.time), (3, self.rom.c["SPRITE_SKIER"], 3))
+        self.assertEqual((boarder.index, boarder.sprite, boarder.time), (4, self.rom.c["SPRITE_BOARDER"], 12))
+        for obj in (skier, boarder):
+            self.assertEqual((obj.kind, obj.event), (self.rom.c["OBJECTTYPE_SCRIPT"], 65535))
+            self.assertEqual(obj.script, self.rom.symbols["SnowtopMountainOutsideSightseerScript"][1])
 
     def test_big_objects_exclude_the_entire_two_by_two_footprint(self):
         large = next(o for m in self.rom.maps.values() for o in m.objects
@@ -146,6 +160,9 @@ class BuiltRomTests(unittest.TestCase):
 
     def test_observed_emote_frame_requires_nine_palettes_and_exposes_slot_reuse(self):
         frames = json.loads((ROOT / "tests/overworld_pressure/proton_frames.json").read_text())
+        # Keep the 3.2.3 captures intact. Sprite $da now belongs to the cable car.
+        for frame in frames:
+            frame["objects"][self.rom.c["OBJECT_LENGTH"]] = self.rom.c["SPRITE_FOLLOWER"]
         before, during = [analyze_frame(self.rom, f) for f in frames]
         without = analyze_frame(self.rom, frames[1], follower=False)
         self.assertEqual(before["palettes"], 8)

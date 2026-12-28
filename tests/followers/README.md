@@ -4,12 +4,12 @@ Build the debug ROM, then run the built assembly in the sibling vibeEmu core:
 
 ```sh
 make -j4 debug
-tests/followers/run.sh polishedcrystal-debug-3.2.3.gbc \
-    polishedcrystal-debug-3.2.3.sym polishedcrystal-debug-3.2.3.sav
+bash tests/followers/run.sh polishedcrystal-debug-3.3.0.gbc \
+    polishedcrystal-debug-3.3.0.sym polishedcrystal-debug-3.3.0.sav
 ```
 
-Requires `rustc` with edition 2024 support. Set `VIBE_EMU_ROOT` to use another
-vibeEmu checkout. The runner compiles the dependency-free emulator core and tests
+Requires Cargo and `rustc` with edition 2024 support. Set `VIBE_EMU_ROOT` to use another
+vibeEmu checkout. The runner builds the emulator core with its locked dependencies and the tests
 in a temporary directory, then removes the binaries. It does not modify vibeEmu,
 the ROM, or the save. Always supply symbols from the same ROM build.
 
@@ -21,8 +21,9 @@ after each doorway and opening/closing the Start menu.
 
 The isolated fixtures clear WRAM, disable interrupts/LCD, and invoke actual ROM
 routines using symbol addresses and a return sentinel. They cover palette
-allocation on reveal, object-array bounds, trainer sight/encounters, and warp
-movement state. The saved-game replay boots normally and drives joypad input.
+allocation on reveal, object-array bounds, trainer sight, warp movement,
+moving NPCs on map connections, the Snowtop Mountain substitute, and map
+rebuilds on Continue. The saved-game replay boots normally and drives joypad input.
 
 # Findings and fixes
 
