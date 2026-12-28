@@ -13,6 +13,27 @@ Live trades, battles, Link Codes and private rooms are still upstairs at Pokémo
 
 ![Teala’s menu](../screenshots/online-connected.png) ![GTS choices](../screenshots/online-corner.png)
 
+## Browse the site
+
+Choose **GTS listings** on the server’s website. **You get** is the Pokémon on offer. **You give** is what the other Trainer wants. Type part of either name or use both fields together. Choose a gender for the Pokémon you’ll receive and sort by level or listing age. **Next** and **Previous** keep your filters. You can share the filtered URL.
+
+To accept an offer, choose **Trade Corner GTS → GTS Search** at Teala’s desk and look up the species under **You get**. Check both sides again. The site refreshes every 15 seconds and another player can match the offer in the meantime.
+
+![Filtering GTS listings by the Pokémon you can give](../screenshots/online-gts.png)
+
+**Activity** updates every five seconds. Choose a species in **Most wanted** to browse offers asking for it. A live battle or trade counts once both players accept. **No signal** means the game server has stopped sending updates or the site can’t read them. Open deposits still appear.
+
+| Who can see it | Information and actions |
+| --- | --- |
+| Anyone | Open GTS listings, demand by species, available lobby size, player count and live battle and trade totals. |
+| Signed-in Trainers | Available in-game names from **Browse Trainers**. Each Trainer can also see a **Your listing** marker on their own open offer. |
+| The account owner | Pairing keys, revocation, account number, deposit details and pickup status. A Wonder Trade result stays secret until collection. |
+| The paired game | Deposit, withdraw and collect through Teala. Browsing a listing won’t reserve a trade. |
+
+The player count includes connected live profiles and signed-in visits to Teala. Website visitors don’t count. The site keeps account names off listings. It never lists players in private rooms, Link Code searches, active links or Teala’s menu. Room codes, Trainer IDs and party data stay off the public site.
+
+![Two available Trainers in the signed-in activity view](../screenshots/online-activity.png)
+
 ## Pair once
 
 1. Use the account site for the **same server as your game**. You can do this on a phone. Create an account or sign in and select **Get pairing key**. Leave this page open.
@@ -83,7 +104,7 @@ python -m netcode --host 127.0.0.1 --database data/netcode/corner.sqlite
 python -m netcode.portal --database data/netcode/corner.sqlite
 ```
 
-Open [the local account page](http://127.0.0.1:57411/). Use `make online-local` and the [VibeEmu instructions](../netcode/README.md#try-it-on-one-computer). Use two independent accounts and saves to test the draw. Stop and restart the game server with the same file between deposits to test persistence.
+Open [GTS listings](http://127.0.0.1:57411/gts), [Activity](http://127.0.0.1:57411/activity) or [the local account page](http://127.0.0.1:57411/). Use `make online-local` and the [VibeEmu instructions](../netcode/README.md#try-it-on-one-computer). Use two independent accounts and saves to test the draw. Stop and restart the game server with the same file between deposits to test persistence.
 
 ## Direct connections from a handheld
 

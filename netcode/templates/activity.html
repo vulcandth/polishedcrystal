@@ -1,0 +1,20 @@
+{% extends "community.html" %}
+{% block title %}Activity{% endblock %}
+{% block view %}
+  <div class="headline">
+    <div>
+      <h1>Server activity</h1>
+      <p>See who’s ready for a link and what’s in demand on the GTS.</p>
+    </div>
+    <img src="{{ url_for('static', filename='adapter.svg') }}" width="144" height="92" alt="">
+  </div>
+  {% include "_activity.html" %}
+{% endblock %}
+{% block help %}
+  <details class="help">
+    <summary>Who can see my activity?</summary>
+    <p>Anyone can see totals for connected players, active battles and live trades. Private rooms, Link Codes and visits to Teala count anonymously. Website visitors don’t count as players.</p>
+    <p>Only signed-in Trainers can see available names from Browse Trainers. Join a Private Room or use a Link Code to play privately.</p>
+    <p>Open GTS listings show the Pokémon on each side without your name. Your pairing, Wonder Trade and pickup status stay in your account.</p>
+  </details>
+{% endblock %}

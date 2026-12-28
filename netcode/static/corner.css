@@ -17,7 +17,7 @@
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, form, dl, dd { margin: 0; }
 body { min-width: 280px; }
-button, input { color: inherit; font: inherit; }
+button, input, select { color: inherit; font: inherit; }
 button, summary { cursor: pointer; }
 a, summary { font-weight: 700; color: #144398; text-underline-offset: .18em; }
 a:hover, summary:hover { color: #061947; }
@@ -151,7 +151,28 @@ details { border-top: 2px dashed #cadbea; padding-top: 17px; margin-top: 22px; f
 .trade dt { color: var(--mid); font-size: 15px; }
 .trade dd { font-weight: bold; text-align: right; }
 .trade dd span { white-space: nowrap; font-size: .9em; }
-@media (max-width: 720px) {
+
+.bar nav, .shortcuts { display: flex; align-items: center; gap: 1.25rem; }
+.bar nav { margin-left: auto; margin-right: 1rem; }
+.bar nav a, .join, .shortcuts a, .more { text-decoration: none; }
+.bar nav a { padding: 14px 0; color: white; }
+.bar nav a:hover, .bar nav [aria-current] { color: var(--yellow); }
+.bar nav [aria-current] { box-shadow: inset 0 -3px currentColor; }
+.join { font-size: 15px; color: var(--deep); padding: 9px 13px; background: var(--yellow); border-radius: 4px; box-shadow: 0 3px var(--deep); }
+.join:hover { background: #ffe16d; }
+.shortcuts { margin-top: 20px; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.shortcuts a { background: white; border: 2px solid currentColor; padding: 9px 13px; border-radius: 5px; }
+.shortcuts a:hover { background: #ffefac; }
+.more { display: inline-block; margin-top: 18px; text-decoration: underline; }
+.more::after { content: " →"; }
+
+@media (max-width: 760px) {
+  .bar { flex-wrap: wrap; padding-top: 10px; gap: 3px; }
+  .bar nav { width: 100%; order: 1; justify-content: space-between; margin: 0; gap: 6px; font-size: 15px; }
+  .bar nav a { padding: 12px 0; }
+  .join { padding: 7px 9px; font-size: 13px; }
+  .shortcuts { margin-top: 12px; gap: 7px; font-size: 14px; }
+  .shortcuts a { padding: 8px; }
   .front, .panels { grid-template-columns: 1fr; gap: 22px; margin-top: 0; }
   .wrap { width: min(89%, 460px); }
   .paired .current { grid-row: 1; }
@@ -169,6 +190,8 @@ details { border-top: 2px dashed #cadbea; padding-top: 17px; margin-top: 22px; f
 }
 @media (max-width: 350px) {
   .brand { font-size: 14px; }
+  .bar nav, .shortcuts { font-size: 13px; }
+  .join { font-size: 12px; padding: 7px 5px; }
   .light { font-size: 12px; gap: 4px; }
   .panel h2 { font-size: 17px; }
   .body { padding: 16px; }

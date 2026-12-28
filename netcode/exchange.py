@@ -26,6 +26,10 @@ SEARCH = Struct(">HB8s")
 RECEIPT = Struct(">B8s")
 COLLECT = Struct(">8sB")
 
+# The site and the cartridge must agree on which GTS deposits are visible.
+GTS_POOL = """ FROM offers o JOIN accounts a ON o.account=a.id
+               WHERE a.enabled=1 AND o.state='waiting' AND o.wanted!=0"""
+
 
 def _ticket() -> bytes:
     value = secrets.token_bytes(8)
@@ -117,9 +121,8 @@ class Exchange:
         check_request(species, preference)
         with self._transaction(account, tag, user, write=False) as (db, _):
             row = db.execute(
-                """SELECT o.* FROM offers o JOIN accounts a ON o.account=a.id
-                   WHERE a.enabled=1 AND o.account!=? AND o.state='waiting'
-                     AND o.wanted!=0 AND o.species=? AND (?=0 OR o.gender=?)
+                f"""SELECT o.* {GTS_POOL}
+                   AND o.account!=? AND o.species=? AND (?=0 OR o.gender=?)
                    ORDER BY o.ticket<=?, o.ticket LIMIT 1""",
                 (account.number, species, preference, preference, after),
             ).fetchone()

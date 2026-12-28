@@ -4,6 +4,8 @@
 
 `python -m netcode --database data/netcode/corner.sqlite` enables Trade Corner. Use the same path for the [website](trade-corner.md#run-a-local-test). The normal server needs no database for live play.
 
+Run one game server per database. The game server shares anonymous counts and currently available public lobby names with the website through a private file next to the database, such as `corner.sqlite.po-activity`. Both processes need access to the same directory. The game server replaces this file when activity changes, refreshes it every eight seconds and removes it on clean shutdown. The site ignores samples older than 20 seconds. Leave this temporary file out of backups and outside the web root. It contains no account identifiers or private room names or codes.
+
 Both services check the SQLite application ID and schema version at startup. `python -m netcode.accounts --database data/netcode/corner.sqlite init` runs the same checks and pending migrations without opening a listener. A foreign database or newer schema is rejected. Migrations are ordered in [database.py](../netcode/database.py) and run in a write transaction. Add a new migration for any change to an already shipped schema.
 
 | Version | Contents |

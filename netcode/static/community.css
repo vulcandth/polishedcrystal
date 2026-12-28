@@ -1,0 +1,139 @@
+.community { margin-top: -12px; }
+.headline, .update, .filters, .pager, .demand li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.headline { margin-bottom: 24px; }
+.headline p { margin-top: 6px; }
+.headline img { margin: -12px 0; }
+.range { font-size: 15px; font-weight: 400; color: #cfe2ff; letter-spacing: 0; }
+.update { justify-content: flex-end; flex-wrap: wrap; color: var(--mid); font-size: 14px; margin-top: 22px; }
+.update a { padding: 5px 0; }
+.help { font-size: 16px; margin: 18px auto 0; }
+.help ol { line-height: 1.55; margin-bottom: 0; padding-left: 1.4em; }
+.help li + li { margin-top: 7px; }
+
+/* The species picker and gender refer to the same sides as GTS Search. */
+.filters {
+  align-items: end;
+  margin-bottom: 26px;
+  gap: 14px;
+}
+.filters div { min-width: 0; flex: 1; }
+.filters label { font-size: 15px; }
+.filters input[type=search], .filters select {
+  width: 100%;
+  min-height: 46px;
+  background-color: white;
+  border: 2px solid var(--mid);
+  border-radius: 5px;
+  padding: 8px;
+}
+.filters select { padding-right: 0; }
+.filters .primary { width: auto; padding: 8px 15px; height: 44px; margin: 0 0 3px; }
+.clear { padding: 13px 0; font-size: 15px; }
+.offers table { table-layout: fixed; width: 100%; border-collapse: collapse; text-align: left; }
+.offers th, .offers td { padding: 15px 24px; }
+.offers th {
+  padding-block: 11px;
+  background: #deecff;
+  border-bottom: 2px solid #b0cced;
+  color: var(--deep);
+  font-size: 15px;
+}
+.offers tr > :nth-child(2) { width: 8%; text-align: center; padding-inline: 0; }
+.offers .posted { width: 22%; color: var(--mid); text-align: right; }
+.offers tr + tr { border-top: 2px dashed #d5e2ef; }
+.offers tbody tr:nth-child(even) { background-color: #f6fbff; }
+.offers tbody tr.mine { background-color: #fff8dc; }
+.offers td strong { font-size: 19px; }
+.traits { display: flex; flex-wrap: wrap; gap: 3px 9px; align-items: center; margin-top: 5px; }
+.traits, .when, td.posted { font-size: 15px; color: var(--mid); }
+.male, .female { font-weight: 700; }
+.male { color: #1050a8; }
+.female { color: #a52258; }
+.level { color: var(--ink); font-size: 14px; }
+.when { display: none; }
+.badge {
+  display: inline-block;
+  margin-top: 6px;
+  background-color: #ffdb68;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.swap-icon { font: 700 24px/1 system-ui, sans-serif; color: var(--cobalt); }
+.pager { border-top: 2px solid #c8dbee; padding: 16px 24px; font-size: 15px; }
+.pager span { color: #64778b; }
+.pager > :first-child, .pager > :last-child { min-width: 4.5em; }
+.pager > :last-child { text-align: right; }
+.empty { text-align: center; padding: 46px 24px; }
+.empty p { margin-top: 10px; }
+
+/* Activity and anonymous GTS demand. */
+.scoreboard { margin-bottom: 28px; }
+.scoreboard dl { display: grid; grid-template-columns: repeat(4, 1fr); padding: 22px 0; }
+.scoreboard dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 5px;
+  text-align: center;
+  border-left: 2px dashed #cadae9;
+}
+.scoreboard dl div:first-child { border: 0; }
+.scoreboard dt { font-weight: 700; font-size: 15px; }
+.scoreboard dd { font: bold 36px/1.15 Consolas, monospace; color: var(--cobalt); }
+.scoreboard p { margin: 0 20px 20px; text-align: center; }
+#live.stale .roster, #live.stale .scoreboard .light, #live.stale .scoreboard dd { visibility: hidden; }
+.community .body { padding: 22px 24px; }
+.tip { border-top: 2px dashed #cadae9; padding-top: 14px; margin-top: 18px; font-size: 15px; }
+.roster, .demand ol { padding: 0; margin: 0; list-style: none; }
+.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 16px 12px; }
+.roster li { font-weight: 700; overflow-wrap: anywhere; }
+.roster li::before { content: ""; display: inline-block; width: 9px; height: 9px; background: #048161; margin-right: 9px; }
+.demand li a { text-decoration: none; padding: 12px 0; }
+.demand li a:hover { text-decoration: underline; }
+.demand li:first-child a { padding-top: 0; }
+.demand li { border-bottom: 2px dashed #cadae9; }
+.demand li a span + span { color: var(--mid); font-size: 14px; font-weight: 400; }
+@media (max-width: 930px) {
+  .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .filters div:nth-child(-n+2) { grid-column: span 2; }
+  .filters .primary { margin: 0 0 2px; padding-inline: 6px; }
+  .filters .clear { text-align: center; }
+}
+@media (max-width: 760px) {
+  .community { margin: 0; }
+  .headline { gap: 0; margin-bottom: 18px; }
+  .headline img { display: none; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin-bottom: 20px; }
+  .filters div:nth-child(-n+2) { grid-column: auto; }
+  .filters label { font-size: 14px; margin-bottom: 5px; }
+  .filters select, .filters input[type=search] { padding-left: 5px; }
+  .filters input[type=search]::-webkit-calendar-picker-indicator { display: none; }
+  .offers th, .offers td { padding: 13px 15px; }
+  .offers .posted { display: none; }
+  .offers td strong { font-size: 17px; overflow-wrap: anywhere; }
+  .offers .swap-icon { font-size: 20px; }
+  .range, .level, .traits, .pager { font-size: 14px; }
+  .when { display: block; margin-top: 5px; font-size: 13px; }
+  .pager { padding: 14px; gap: 4px; }
+  .scoreboard dl { grid-template-columns: 1fr 1fr; padding: 0; }
+  .scoreboard dl div { padding: 15px 0; }
+  .scoreboard dl div:nth-child(3) { border-left: 0; }
+  .scoreboard dl div:nth-child(n+3) { border-top: 2px dashed #cadae9; }
+  .scoreboard dd { font-size: 30px; }
+  .community .body { padding: 18px; }
+  .update { justify-content: center; }
+}
+@media (max-width: 380px) {
+  .offers th, .offers td { padding: 12px 8px; }
+  .offers td strong { font-size: 16px; }
+  .traits { font-size: 13px; gap: 3px 6px; }
+  .range, .pager, .filters label, .scoreboard dt { font-size: 13px; }
+  .filters select { font-size: 14px; }
+  .pager { padding-inline: 8px; }
+}

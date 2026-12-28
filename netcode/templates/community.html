@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='community.css') }}">
+{% endblock %}
+{% block content %}
+<div class="community">
+  {% block view %}{% endblock %}
+  <div class="update">
+    <span id="update-note" role="status">Refresh to check for changes.</span>
+    <a id="refresh" href="{{ request.full_path.rstrip('?') }}">Refresh</a>
+  </div>
+  {% block help %}{% endblock %}
+</div>
+<script src="{{ url_for('static', filename='community.js') }}" defer></script>
+{% endblock %}

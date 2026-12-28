@@ -1,4 +1,4 @@
-"""Small, phone-friendly account site for a local Trade Corner database."""
+"""Polished Online community and account site for a shared Trade Corner database."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from flask import (
 )
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
-from . import accounts
+from . import accounts, activity, listings
 from .database import Database
 from .pokemon import TradeError
 
@@ -142,14 +142,48 @@ def create_app(database: Database | str | Path, *, public_host: str | None = Non
     @app.get("/")
     def index():
         if g.user is None:
-            return render_template("login.html", register=False)
+            return login_page(False)
         return dashboard()
+
+    def login_page(register: bool, **kw):
+        if register:
+            return render_template("login.html", register=True, **kw)
+        total, _ = listings.overview(database)
+        sample = activity.read(database)
+        online = sample.online if sample else None
+        return render_template("login.html", register=False, total=total, online=online, **kw)
+
+    def community_page(name, **context):
+        # Refresh only the live region. Filters and keyboard focus stay in place.
+        template = f"_{name}.html" if request.headers.get("X-Update") == "live" else f"{name}.html"
+        return render_template(template, **context)
+
+    @app.get("/gts")
+    def gts():
+        page = listings.browse(database, request.args, g.user["id"] if g.user else None)
+        return community_page("gts", board=page, species=listings.SPECIES, orders=listings.ORDERS)
+
+    @app.get("/activity")
+    def activity_page():
+        total, wanted = listings.overview(database)
+        sample = activity.read(database)
+        # Guest templates receive counts only. Never send a hidden roster.
+        live = None
+        if sample:
+            live = {
+                "online": sample.online,
+                "battles": sample.battles,
+                "trades": sample.trades,
+                "available": len(sample.available),
+                "roster": sample.available if g.user else (),
+            }
+        return community_page("activity", live=live, total=total, wanted=wanted)
 
     @app.get("/register")
     def register():
         if g.user:
             return redirect(url_for("index"))
-        return render_template("login.html", register=True)
+        return login_page(True)
 
     @app.post("/login")
     @app.post("/register")
@@ -161,8 +195,7 @@ def create_app(database: Database | str | Path, *, public_host: str | None = Non
         password = request.form.get("password", "")
 
         def failed(message, status=400):
-            return render_template("login.html", register=signup, error=message,
-                                   username=username[:24]), status
+            return login_page(signup, error=message, username=username[:24]), status
 
         addr = request.remote_addr or "unknown"
         if not accounts.allowed(database, f"web/{addr}", 16, 60):

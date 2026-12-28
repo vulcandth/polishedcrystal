@@ -1,0 +1,57 @@
+{% extends "community.html" %}
+{% block title %}GTS listings{% endblock %}
+{% block view %}
+  <div class="headline">
+    <div>
+      <h1>GTS listings</h1>
+      <p>Find a trade, then visit Teala in Goldenrod to make it.</p>
+    </div>
+    <img src="{{ url_for('static', filename='letter.svg') }}" width="144" height="92" alt="">
+  </div>
+
+  <form class="filters" action="{{ url_for('gts') }}" method="get" role="search" aria-label="Find a trade">
+    {% for field, label in [('get', 'You get'), ('give', 'You give')] %}
+    <div>
+      <label for="{{ field }}">{{ label }}</label>
+      <input type="search" name="{{ field }}" id="{{ field }}" list="dex" placeholder="Any species"
+             value="{{ board.filters.get(field, '') }}" maxlength="32" autocomplete="off" spellcheck="false">
+    </div>
+    {% endfor %}
+    <datalist id="dex">
+      {% for name in species %}<option value="{{ name }}"></option>{% endfor %}
+    </datalist>
+    <div>
+      <label for="gender">Gender you get</label>
+      <select id="gender" name="gender">
+        <option value="">Any gender</option>
+        {% for gender in ('male', 'female', 'genderless') %}
+        <option value="{{ gender }}"{% if gender == board.filters.gender %} selected{% endif %}>{{ gender|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        {% for key, order in orders.items() %}
+        <option value="{{ key }}"{% if key == board.filters.sort %} selected{% endif %}>{{ order[0] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="primary" type="submit">Search</button>
+    <a class="clear" href="{{ url_for('gts') }}">Reset</a>
+  </form>
+
+  {% include "_gts.html" %}
+
+{% endblock %}
+{% block help %}
+  <details class="help">
+    <summary>How do I make a trade?</summary>
+    <ol>
+      <li><a href="{{ url_for('index') }}">{{ "Open My account" if g.user else "Sign in" }}</a> to pair your save. Talk to Teala on 1F of Goldenrod’s PokéCom Center.</li>
+      <li>Choose <strong>Trade Corner GTS</strong>, then <strong>GTS Search</strong>. Look for the species under <strong>You get</strong>. Press Right to browse matching offers.</li>
+      <li>Check the species and gender under <strong>You give</strong>. Remove held items and choose your Pokémon. Confirm the deposit, then come back with a free party slot to collect.</li>
+    </ol>
+    <p>Listings can change while you browse. Nothing is reserved until you confirm in the game.</p>
+  </details>
+{% endblock %}

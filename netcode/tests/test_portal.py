@@ -5,7 +5,7 @@ import re
 import pytest
 from argon2 import PasswordHasher
 
-from netcode import accounts, portal
+from netcode import accounts, activity, portal
 from netcode.database import Database
 from netcode.exchange import DEPOSIT, DEPOSITED, EMPTY
 from netcode.secure import Action
@@ -104,7 +104,8 @@ def test_website_to_cartridge_to_website(site):
     assert b"<code>" not in mira.get("/").data and not other.get("/status").json["expires"]
     before = mira.get("/status").json
     assert before["expires"] and not before["paired"]
-    with direct(db) as (settings, _), _connect_client(settings)[0] as sock:
+    guest = app.test_client()
+    with direct(db) as (settings, state), _connect_client(settings)[0] as sock:
         game = Game(sock, secret)
         user = trainer(1)
         _, device = game.login(user)
@@ -114,6 +115,8 @@ def test_website_to_cartridge_to_website(site):
         assert b"Teala" in mira.get("/").data
         ticket = game.exchange(Action.DEPOSIT, DEPOSIT.pack(0, 19, 0, EMPTY) + party_record(user, 0))
         assert mira.get("/status").json["state"] == "staged"
+        assert activity.snapshot(state) == activity.Activity(1, 0, 0, ())
+        assert b"No open listings" in guest.get("/gts").data
         remove(user)
         game.sync(user, DEPOSITED, ticket)
         status = mira.get("/status")
@@ -121,8 +124,21 @@ def test_website_to_cartridge_to_website(site):
         assert status.json["offered"].startswith("Pidgey") and status.json["wanted"] == "Rattata"
         assert b"Pidgey" in mira.get("/").data and b"Pidgey" not in other.get("/").data
         assert other.get("/status").json["state"] == "idle"
-        for private in secret, device, ticket:
-            assert private.hex() not in status.get_data(as_text=True).lower()
+        # Signed-out users get the card but never the account, owner badge or receipt.
+        assert b"Your listing" in mira.get("/gts").data
+        assert b"Your listing" not in other.get("/gts").data
+        for headers in ({}, {"X-Update": "live"}):
+            response = guest.get("/gts", headers=headers)
+            assert response.status_code == 200 and "no-store" in response.headers["Cache-Control"]
+            assert b"1 listing" in response.data and b"Lv. 12" in response.data
+            assert b"Your listing" not in response.data
+            assert b"Mira" not in response.data and b"Quinn" not in response.data
+            assert b"Get pairing key" not in response.data and b"<code>" not in response.data
+            for private in secret, device, ticket:
+                assert private.hex() not in status.get_data(as_text=True).lower()
+                assert private.hex() not in response.get_data(as_text=True).lower()
+        assert guest.post("/gts").status_code == 405
+        assert guest.get("/status").status_code == 401
         assert post(mira, "/revoke", confirm="yes").status_code == 303
         assert not mira.get("/status").json["paired"]
         assert mira.get("/status").json["state"] == "waiting"
@@ -148,3 +164,36 @@ def test_species_labels_match_branch():
         names = re.findall(r'rawchar "([^"]+)"', table.read_text(encoding="utf-8"))
         assert tuple(x.rstrip("@") for x in names) == NAMES
     assert len(NAMES) == 292
+
+
+def test_private_roster_requires_a_current_session(site):
+    db, app = site
+    guest, signed = app.test_client(), app.test_client()
+    register(signed)
+    assert b"No signal" in guest.get("/activity").data
+    activity.publish(db, activity.Activity(7, 1, 1, ("Rowan", "A&B")))
+    for headers in ({}, {"X-Update": "live"}):
+        public = guest.get("/activity", headers=headers)
+        assert public.status_code == 200 and b"2 available" in public.data
+        assert b"Rowan" not in public.data and b"roster" not in public.data
+        assert b"Rowan" not in guest.get("/").data
+        private = signed.get("/activity", headers=headers)
+        assert b"Rowan" in private.data and b"A&amp;B" in private.data
+        assert "no-store" in private.headers["Cache-Control"]
+        assert b"Mira" not in private.data and b"pairing key" not in private.data
+    accounts.revoke(db, 1, disable=True)
+    assert b"Rowan" not in signed.get("/activity", headers={"X-Update": "live"}).data
+    assert b"Rowan" not in signed.get("/activity").data
+
+
+def test_public_search_is_read_only_and_escapes_input(site):
+    db, app = site
+    guest = app.test_client()
+    page = guest.get("/gts", query_string={"get": '"><script>foo</script>', "sort": "bad"})
+    assert b"No matching" in page.data and b"<script>foo" not in page.data
+    assert b"&lt;script&gt;" in page.data
+    assert b"Pair your save" not in page.data
+    assert guest.get("/activity").status_code == 200
+    with db.transaction(write=False) as con:
+        assert con.execute("SELECT count(*) FROM accounts").fetchone()[0] == 0
+        assert con.execute("SELECT count(*) FROM offers").fetchone()[0] == 0

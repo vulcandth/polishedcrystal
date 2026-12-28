@@ -28,6 +28,10 @@ For an open game, choose **Browse Trainers**. Anyone in the public lobby can sen
 
 ![Public roster](../screenshots/online-lobby.png) ![Battle invitation](../screenshots/online-invite.png) ![Mobile Trade](../screenshots/online-trade.png) ![Battle preview](../screenshots/online-matchup.png)
 
+## Browse the Trade Corner website
+
+**GTS listings** shows open offers and lets you search both sides of a trade. **Activity** shows online player and link counts, plus the most requested Pokémon. Anyone can browse these pages. Sign in to see available public lobby names, pair a save and check your own trade. Players in private rooms and Link Code matches count anonymously. The [site guide](../docs/trade-corner.md#browse-the-site) covers the visibility rules.
+
 ## Compatibility and privacy
 
 Codes require the game and server from this branch. A server that reports the menu command as unknown offers only the public lobby. Choose **Leave** or press **B** at that prompt to disconnect before sharing your profile. Older clients join the public lobby on an updated server.
@@ -45,7 +49,7 @@ Trade Corner uses [authenticated encryption](../docs/trade-corner-protocol.md) o
    python -m netcode --host 127.0.0.1
    ```
 
-3. Open two copies of the local build under different filenames in [VibeEmu](https://github.com/vulcandth/vibeemu). Use two separate, backed-up v3.3.0 saves. Each Trainer needs a party. To battle, each team needs at least one Pokémon with HP remaining. Keep both emulators running, including the one in the background.
+3. Open two copies of the local build under different filenames in [VibeEmu](https://github.com/vulcandth/vibeemu). Use two separate, backed-up v3.3.0 saves. Each Trainer needs a party. To battle, each team needs at least one Pokémon with HP remaining. Keep both emulators running, including the one in the background. Use normal speed when connecting or trading. Fast-forward can exhaust the adapter’s retry window before the server answers.
 4. In each window, open **Settings → Peripherals**, select **Mobile Adapter** as the serial device and choose **Apply and reconnect**. For independent adapter profiles, pass a different `--mobile-config <path>` to each instance. See [VibeEmu's Mobile Adapter guide](https://github.com/vulcandth/vibeemu/blob/main/docs/DESKTOP.md#mobile-adapter-gb).
 5. Visit the desk in each game and try a Link Code together. To try the roster instead, select **Browse Trainers** in both games. A phone appears while you are alone and the list updates as other Trainers join.
 
@@ -95,6 +99,8 @@ For a two-player check in VibeEmu, use disposable saves and try these steps.
 - Start a battle with a fainted first Pokémon. Check that both screens show the same healthy lead. If either party has fainted entirely, both players should return to the lobby.
 - Battle, open a party summary mid-turn, then finish or forfeit. Verify the results agree and a rematch is available without leaving the desk.
 - Disconnect one emulator during a pending invitation or before trade approval. Verify the other can return to the lobby, leave and reconnect.
+- Open **Activity** in a signed-in window and a guest window. Join Browse Trainers, a private room and a Link Code battle. Only the first should list names, and only for signed-in viewers. Stop the game server to check the **No signal** state.
+- Watch **GTS listings** in a guest window. Confirm a GTS offer appears after the save, then disappears on withdrawal or match. Check that Online Wonder never appears.
 - At Teala’s desk on 1F, try Wonder Trade without an adapter. After the Elite Four, verify that the GS Ball event fires only once.
 - With Trade Corner enabled, pair two different saves at Teala’s desk. Choose Online Wonder on each, make a deposit, disconnect and restart the server with the same database. Check both accounts, collect each delivery and reload the saves.
 - In GTS Deposit, check that the selected Pokémon appears under Have. Scroll the alphabetical list past Zubat, check an extended species such as Annihilape and back out of the gender prompt. Try a GTS search and a matching deposit.

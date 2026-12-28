@@ -6,6 +6,7 @@
   <title>{% block title %}Trade Corner{% endblock %} · Polished Online</title>
   <link rel="icon" href="{{ url_for('static', filename='signal.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='corner.css') }}">
+  {% block styles %}{% endblock %}
 </head>
 <body>
   <header class="masthead">
@@ -14,11 +15,18 @@
         <img src="{{ url_for('static', filename='signal.svg') }}" width="32" height="32" alt="">
         Polished Online
       </a>
+      <nav aria-label="Main">
+        <a href="{{ url_for('gts') }}"{% if request.endpoint == 'gts' %} aria-current="page"{% endif %}>GTS listings</a>
+        <a href="{{ url_for('activity_page') }}"{% if request.endpoint == 'activity_page' %} aria-current="page"{% endif %}>Activity</a>
+        <a href="{{ url_for('index') }}"{% if request.endpoint in ('index', 'issue') %} aria-current="page"{% endif %}>{{ "My account" if g.user else "Sign in" }}</a>
+      </nav>
       {% if g.user %}
       <form method="post" action="{{ url_for('sign_out') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="text-button">Sign out</button>
       </form>
+      {% elif not register %}
+      <a class="join" href="{{ url_for('register') }}">Create account</a>
       {% endif %}
     </div>
   </header>

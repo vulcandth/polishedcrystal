@@ -1,0 +1,51 @@
+{% macro pokemon(name, gender, level=none) %}
+  <strong>{{ name }}</strong>
+  <span class="traits">
+    {% if level %}<span class="level">Lv. {{ level }}</span>{% endif %}
+    <span class="{{ gender|lower }}">{% if gender == "Male" and not name.endswith("♂") %}<span aria-hidden="true">♂ </span>{% elif gender == "Female" and not name.endswith("♀") %}<span aria-hidden="true">♀ </span>{% endif %}{{ gender }}</span>
+  </span>
+{% endmacro %}
+<section class="panel offers" id="live" data-signed="{{ 1 if g.user else 0 }}" aria-labelledby="offers-heading">
+  <h2 id="offers-heading">
+    {% if board.total == 1 %}1 listing{% else %}{{ board.total }} listings{% endif %}
+    {% if board.pages > 1 %}<span class="range">{{ board.first }}–{{ board.last }} of {{ board.total }}</span>{% endif %}
+  </h2>
+  {% if board.rows %}
+  <table>
+    <thead>
+      <tr><th scope="col">You get</th><th aria-label="Trade for"></th><th scope="col">You give</th><th scope="col" class="posted">Listed</th></tr>
+    </thead>
+    <tbody>
+      {% for row in board.rows %}
+      <tr{% if row.mine %} class="mine"{% endif %}>
+        <td>
+          {{ pokemon(row.offered, row.gender, row.level) }}
+          <span class="when">{{ row.age }}</span>
+          {% if row.mine %}<span class="badge">Your listing</span>{% endif %}
+        </td>
+        <td class="swap-icon" aria-hidden="true">⇄</td>
+        <td>{{ pokemon(row.wanted, row.preference) }}</td>
+        <td class="posted">{{ row.age }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if board.pages > 1 %}
+  <nav class="pager" aria-label="Listing pages">
+    {% if board.page > 1 %}<a rel="prev" href="{{ url_for('gts', page=board.page - 1, **board.filters) }}">Previous</a>{% else %}<span>Previous</span>{% endif %}
+    <b>Page {{ board.page }} of {{ board.pages }}</b>
+    {% if board.page < board.pages %}<a rel="next" href="{{ url_for('gts', page=board.page + 1, **board.filters) }}">Next</a>{% else %}<span>Next</span>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    {% if board.filters.get('get') or board.filters.give or board.filters.gender %}
+    <h3>No matching listings</h3>
+    <p>Try a different species or <a href="{{ url_for('gts') }}">show all listings</a>.</p>
+    {% else %}
+    <h3>No open listings yet</h3>
+    <p>Talk to Teala and choose <strong>GTS Deposit</strong> to offer a Pokémon.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>

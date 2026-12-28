@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from contextlib import suppress
 from pathlib import Path
 
-from . import constants
+from . import activity, constants
 from .database import Database
 from .exchange import Exchange
 from .handlers import dispatch as dispatch_command
@@ -33,14 +33,31 @@ from .storage import (
 logger = logging.getLogger(__name__)
 
 
-def _run_draws(exchange: Exchange, done: threading.Event) -> None:
-    """A slow commit or busy account site must never delay guest connections."""
-    while not done.is_set():
-        try:
-            exchange.draw()
-        except sqlite3.Error:
-            logger.error("Wonder Trade draw postponed, database unavailable")
-        done.wait(2)
+def _maintain_corner(state: ServerState, done: threading.Event) -> None:
+    """Keep disk I/O and the Wonder Trade draw off the guest connection path."""
+    exchange = state.exchange
+    assert exchange is not None
+    previous = None
+    refresh_at = 0.0
+    try:
+        while not done.is_set():
+            current = activity.snapshot(state)
+            if current != previous or time.monotonic() >= refresh_at:
+                try:
+                    activity.publish(exchange.database, current)
+                except OSError:
+                    logger.warning("Could not publish game activity")
+                else:
+                    previous = current
+                    refresh_at = time.monotonic() + activity.HEARTBEAT
+            try:
+                exchange.draw()
+            except sqlite3.Error:
+                logger.error("Wonder Trade draw postponed, database unavailable")
+            done.wait(2)
+    finally:
+        with suppress(OSError):
+            activity.publish(exchange.database, None)
 
 
 def serve(
@@ -78,12 +95,12 @@ def serve(
     logger.info("Polished Online server listening on %s:%s", settings.host, settings.port)
     workers: list[ClientWorker] = []
     done = threading.Event()
-    draw_worker = None
+    corner_worker = None
     if state.exchange is not None:
-        draw_worker = threading.Thread(
-            target=_run_draws, args=(state.exchange, done), name="Wonder Trade"
+        corner_worker = threading.Thread(
+            target=_maintain_corner, args=(state, done), name="Trade Corner"
         )
-        draw_worker.start()
+        corner_worker.start()
     try:
         if ready_event is not None:
             ready_event.set()
@@ -114,8 +131,8 @@ def serve(
             worker.stop()
         for worker in workers:
             worker.join(timeout=1.0)
-        if draw_worker is not None:
-            draw_worker.join()
+        if corner_worker is not None:
+            corner_worker.join()
 
 
 class ClientWorker(threading.Thread):

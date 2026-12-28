@@ -6,6 +6,12 @@
     <img class="phone" src="{{ url_for('static', filename='adapter.svg') }}" width="264" height="168" alt="">
     <h1>Trade Corner</h1>
     <p>Pair your game, then check on a Wonder Trade or a GTS deposit from anywhere.</p>
+    {% if not register %}
+    <div class="shortcuts">
+      <a href="{{ url_for('gts') }}">{{ total }} GTS listing{{ "" if total == 1 else "s" }}</a>
+      <a href="{{ url_for('activity_page') }}">{% if online is not none %}{{ online }} online{% else %}Server activity{% endif %}</a>
+    </div>
+    {% endif %}
   </section>
   <section class="panel login">
     <h2>{{ "Create an account" if register else "Trainer sign-in" }}</h2>

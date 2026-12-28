@@ -61,6 +61,9 @@
         </dl>
         {% endif %}
         <p>{{ info.hint }}</p>
+        {% if info.state == 'idle' or (info.mode == 'GTS' and info.state == 'waiting') %}
+        <a class="more" href="{{ url_for('gts') }}">Browse GTS listings</a>
+        {% endif %}
       </div>
     </section>
   </div>

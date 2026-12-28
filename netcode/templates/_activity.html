@@ -1,0 +1,48 @@
+<div id="live" data-signed="{{ 1 if g.user else 0 }}">
+  <section class="panel scoreboard" aria-labelledby="stats-heading">
+    <h2 id="stats-heading">Right now
+      <span class="light{% if live %} live{% endif %}">{{ "Live" if live else "No signal" }}</span>
+    </h2>
+    <dl>
+      {% for label, value in [('Trainers online', live.online), ('Link battles', live.battles), ('Link trades', live.trades)] %}
+      <div><dt>{{ label }}</dt><dd>{{ value if live else "–" }}</dd></div>
+      {% endfor %}
+      <div><dt><a href="{{ url_for('gts') }}">GTS listings</a></dt><dd>{{ total }}</dd></div>
+    </dl>
+    {% if not live %}<p>Live player counts are unavailable. You can still browse the GTS.</p>{% endif %}
+  </section>
+  <div class="panels">
+    <section class="panel lobby">
+      <h2>Public lobby{% if live %}<span class="range">{{ live.available }} available</span>{% endif %}</h2>
+      <div class="body">
+        {% if not live %}
+        <p>Waiting for an update from the game server.</p>
+        {% elif not g.user %}
+        <p><a href="{{ url_for('index') }}">Sign in</a> to see the names of available Trainers in the public lobby.</p>
+        {% elif live.available %}
+        <ul class="roster">
+          {% for name in live.roster %}<li>{{ name }}</li>{% endfor %}
+        </ul>
+        {% else %}
+        <p>No one is waiting in the public lobby right now.</p>
+        {% endif %}
+        <p class="tip">Choose <strong>Browse Trainers</strong> in Polished Online to join. Live battles and trades work without an account.</p>
+      </div>
+    </section>
+    <section class="panel demand">
+      <h2>Most wanted <span class="range">GTS</span></h2>
+      <div class="body">
+        {% if wanted %}
+        <ol>
+          {% for name, count in wanted %}
+          <li><a href="{{ url_for('gts', give=name) }}"><span>{{ name }}</span><span>{{ count }} request{{ "" if count == 1 else "s" }}</span></a></li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p>Requested Pokémon will appear here when Trainers post GTS listings.</p>
+        {% endif %}
+        <a class="more" href="{{ url_for('gts') }}">Browse all listings</a>
+      </div>
+    </section>
+  </div>
+</div>
